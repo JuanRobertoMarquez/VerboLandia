@@ -39,20 +39,29 @@ data class CrosswordCell(
     var enteredChar: Char = ' ',
     val wordNumbers: MutableList<Int> = mutableListOf(),
     var isStartingCell: Boolean = false,
-    var cellNumber: Int = 0
+    var cellNumber: Int = 0,
+    var isLocked: Boolean = false
 ) : Serializable {
     val isFilled: Boolean get() = enteredChar != ' '
     val isCorrect: Boolean get() = enteredChar.uppercaseChar() == expectedChar.uppercaseChar()
 }
 
 data class CrosswordBoard(
-    val size: Int = 8,
+    val size: Int = CrosswordGenerator.DEFAULT_GRID_SIZE,
     val words: List<CrosswordWord>,
     val grid: Array<Array<CrosswordCell?>>
 ) : Serializable {
     fun getCell(r: Int, c: Int): CrosswordCell? {
         if (r !in 0 until size || c !in 0 until size) return null
         return grid[r][c]
+    }
+
+    fun lockWordCells(word: CrosswordWord) {
+        for (i in 0 until word.length) {
+            val r = word.startRow + if (word.isVertical) i else 0
+            val c = word.startCol + if (word.isVertical) 0 else i
+            getCell(r, c)?.isLocked = true
+        }
     }
 
     fun isWordSolved(word: CrosswordWord): Boolean {

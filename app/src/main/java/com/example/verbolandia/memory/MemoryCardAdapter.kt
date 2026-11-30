@@ -2,6 +2,7 @@ package com.example.verbolandia.memory
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
@@ -16,9 +17,24 @@ class MemoryCardAdapter(
     private val onCardClicked: (Int) -> Unit
 ) : RecyclerView.Adapter<MemoryCardAdapter.CardViewHolder>() {
 
+    var isInteractionLocked: Boolean = false
+    private var isAnimatingFlip: Boolean = false
+    private var cardHeightPx: Int = 0
+
+    @SuppressLint("NotifyDataSetChanged")
     fun updateCards(newCards: List<MemoryCard>) {
         this.cards = newCards
+        this.isInteractionLocked = false
+        this.isAnimatingFlip = false
         notifyDataSetChanged()
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    fun updateCardHeight(heightPx: Int) {
+        if (cardHeightPx != heightPx && heightPx > 0) {
+            cardHeightPx = heightPx
+            notifyDataSetChanged()
+        }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CardViewHolder {
@@ -31,6 +47,13 @@ class MemoryCardAdapter(
     }
 
     override fun onBindViewHolder(holder: CardViewHolder, position: Int) {
+        if (cardHeightPx > 0) {
+            val lp = holder.itemView.layoutParams
+            if (lp.height != cardHeightPx) {
+                lp.height = cardHeightPx
+                holder.itemView.layoutParams = lp
+            }
+        }
         holder.bind(cards[position], position)
     }
 
@@ -44,13 +67,11 @@ class MemoryCardAdapter(
             val successColor = ContextCompat.getColor(context, R.color.success)
             val outlineColor = ContextCompat.getColor(context, R.color.outline_variant)
 
-            // Setup card front texts
             binding.tvCardBadge.text = card.badgeLabel
             binding.tvCardWord.text = card.displayText
             binding.tvCardPhonetic.text = card.phonetic.ifEmpty { "IPA" }
             binding.tvCardMeaning.text = card.meaning
 
-            // Matched vs Unmatched Styling
             if (card.isMatched) {
                 binding.cardRoot.strokeColor = successColor
                 binding.layoutCardFront.setBackgroundResource(R.drawable.bg_memory_card_matched)
@@ -65,7 +86,6 @@ class MemoryCardAdapter(
                 binding.tvCardBadge.setTextColor(ContextCompat.getColor(context, R.color.primary))
             }
 
-            // Visibility
             if (card.isFaceUp || card.isMatched) {
                 binding.layoutCardBack.visibility = View.GONE
                 binding.layoutCardFront.visibility = View.VISIBLE
@@ -77,10 +97,20 @@ class MemoryCardAdapter(
             }
 
             binding.cardRoot.setOnClickListener {
-                if (!card.isFaceUp && !card.isMatched) {
-                    flipCardUp(binding) {
-                        onCardClicked(position)
-                    }
+                // Strictly enforce at most 2 face-up unmatched cards at any moment
+                val currentlyFaceUpUnmatched = cards.count { it.isFaceUp && !it.isMatched }
+                if (isInteractionLocked || isAnimatingFlip || card.isFaceUp || card.isMatched || currentlyFaceUpUnmatched >= 2) {
+                    return@setOnClickListener
+                }
+                isAnimatingFlip = true
+                val adapterPos = bindingAdapterPosition
+                if (adapterPos == RecyclerView.NO_POSITION) {
+                    isAnimatingFlip = false
+                    return@setOnClickListener
+                }
+                flipCardUp(binding) {
+                    isAnimatingFlip = false
+                    onCardClicked(adapterPos)
                 }
             }
         }
@@ -93,7 +123,7 @@ class MemoryCardAdapter(
 
             binding.layoutCardBack.animate()
                 .rotationY(90f)
-                .setDuration(150)
+                .setDuration(140)
                 .setListener(object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: Animator) {
                         binding.layoutCardBack.visibility = View.GONE
@@ -101,7 +131,7 @@ class MemoryCardAdapter(
                         binding.layoutCardFront.rotationY = -90f
                         binding.layoutCardFront.animate()
                             .rotationY(0f)
-                            .setDuration(150)
+                            .setDuration(140)
                             .setListener(object : AnimatorListenerAdapter() {
                                 override fun onAnimationEnd(animation: Animator) {
                                     onComplete()

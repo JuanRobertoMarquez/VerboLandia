@@ -31,6 +31,7 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     companion object {
         const val EXTRA_LEVEL = "extra_level"
+        const val EXTRA_ERROR_MODE = "extra_error_mode"
         private const val SESSION_SIZE = 10
         private const val STREAK_DIFFICULTY_THRESHOLD = 3
     }
@@ -40,6 +41,8 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
+    private var isErrorMode = false
+    private var activeSessionSize = SESSION_SIZE
 
     // Verbs pools for adaptive difficulty
     private val allVerbsList = mutableListOf<Verb>()
@@ -66,6 +69,10 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // Options for current step
     private var currentOptions = mutableListOf<String>()
     private var isStepLocked = false
+    private var pendingContinueToV3 = false
+    private var currentVerbHadError = false
+    private var firstWrongSelection = ""
+    private var firstExpectedAnswer = ""
 
     // Session Results for the Summary Screen
     private val sessionResults = mutableListOf<TriadVerbResult>()
@@ -120,7 +127,21 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         binding.btnNextVerb.setOnClickListener {
-            advanceToNextVerb()
+            if (pendingContinueToV3) {
+                pendingContinueToV3 = false
+                val verb = getCurrentVerb() ?: return@setOnClickListener
+                binding.cardFeedback.visibility = View.GONE
+                binding.slotV3.setBackgroundResource(R.drawable.bg_triad_slot_active)
+                binding.tvSlotV3Val.text = getString(R.string.placeholder_question_mark)
+                binding.tvSlotV3Ipa.text = getString(R.string.placeholder_hyphens)
+                binding.tvCurrentInstruction.text = getString(R.string.triad_select_v3)
+                currentStep = 2
+                isStepLocked = false
+                generateOptions(verb, targetStep = 2)
+                renderOptions()
+            } else {
+                advanceToNextVerb()
+            }
         }
     }
 
@@ -139,41 +160,58 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun loadSessionVerbs() {
+        val targetLevel = intent.getStringExtra(EXTRA_LEVEL) ?: "ALL"
+        isErrorMode = intent.getBooleanExtra(EXTRA_ERROR_MODE, false)
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
-                val catalog = repository.getCatalogVerbs(category = "ALL", level = "ALL")
-                val all = catalog.map { v ->
+                val allCatalog = repository.getCatalogVerbs(category = "ALL", level = "ALL")
+                val filteredCatalog = when {
+                    isErrorMode -> repository.getErrorVerbs()
+                    targetLevel.equals("ALL", ignoreCase = true) -> allCatalog
+                    else -> repository.getCatalogVerbs(category = "ALL", level = targetLevel)
+                }
+
+                val enrichedFiltered = filteredCatalog.map { v ->
                     repository.getVerbByBase(v.base) ?: v
                 }
 
                 allVerbsList.clear()
-                allVerbsList.addAll(all)
+                allVerbsList.addAll(enrichedFiltered)
 
                 globalPastFormsPool.clear()
                 globalPpFormsPool.clear()
-                for (v in all) {
+                for (v in allCatalog) {
                     if (v.past.isNotBlank()) globalPastFormsPool.add(v.past.trim())
                     if (v.pastParticiple.isNotBlank()) globalPpFormsPool.add(v.pastParticiple.trim())
                 }
 
-                // Base Pool: Random A1 & A2 verbs
                 basePool.clear()
-                basePool.addAll(
-                    all.filter { it.level.equals("A1", ignoreCase = true) || it.level.equals("A2", ignoreCase = true) }.shuffled()
-                )
-
-                // Hard Pool: B1 & B2 / C1 verbs (especially irregulars)
                 hardPool.clear()
-                hardPool.addAll(
-                    all.filter {
-                        it.level.equals("B1", ignoreCase = true) ||
-                                it.level.equals("B2", ignoreCase = true) ||
-                                it.level.equals("C1", ignoreCase = true)
-                    }.shuffled()
-                )
+                if (!isErrorMode && targetLevel.equals("ALL", ignoreCase = true)) {
+                    // Adaptive pools when no specific level filter is active
+                    basePool.addAll(
+                        enrichedFiltered.filter {
+                            it.level.equals("A1", ignoreCase = true) || it.level.equals("A2", ignoreCase = true)
+                        }.shuffled()
+                    )
+                    hardPool.addAll(
+                        enrichedFiltered.filter {
+                            it.level.equals("B1", ignoreCase = true) ||
+                                    it.level.equals("B2", ignoreCase = true) ||
+                                    it.level.equals("C1", ignoreCase = true) ||
+                                    it.level.equals("C2", ignoreCase = true)
+                        }.shuffled()
+                    )
+                } else {
+                    // Respect selected level filter or error mode strictly
+                    basePool.addAll(enrichedFiltered.shuffled())
+                    hardPool.addAll(enrichedFiltered.shuffled())
+                }
             }
 
             if (allVerbsList.isNotEmpty()) {
+                activeSessionSize = allVerbsList.size.coerceIn(1, SESSION_SIZE)
+                binding.progressBar.max = activeSessionSize
                 sessionVerbs.clear()
                 usedVerbBases.clear()
                 sessionResults.clear()
@@ -186,7 +224,11 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 startSessionTimer()
                 renderCurrentVerb()
             } else {
-                Toast.makeText(this@QuickTriadActivity, getString(R.string.triad_no_verbs_found), Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this@QuickTriadActivity,
+                    getString(if (isErrorMode) R.string.snackbar_no_weak_verbs else R.string.triad_no_verbs_found),
+                    Toast.LENGTH_SHORT
+                ).show()
                 finish()
             }
         }
@@ -226,17 +268,23 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         currentStep = 1
         isStepLocked = false
+        pendingContinueToV3 = false
+        currentVerbHadError = false
+        firstWrongSelection = ""
+        firstExpectedAnswer = ""
 
         // Progress Header
         binding.progressBar.progress = currentIndex + 1
-        binding.tvProgressCounter.text = getString(R.string.triad_progress_format, currentIndex + 1, SESSION_SIZE)
+        binding.tvProgressCounter.text = getString(R.string.triad_progress_format, currentIndex + 1, activeSessionSize)
         binding.tvStreakCount.text = getString(R.string.triad_streak_format, streak)
 
         // Adaptive Subtitle Difficulty Tag
-        if (streak >= STREAK_DIFFICULTY_THRESHOLD) {
-            binding.tvModeSubtitle.text = getString(R.string.triad_mode_subtitle_streak, verb.level.uppercase())
-        } else {
-            binding.tvModeSubtitle.text = getString(R.string.triad_mode_subtitle_normal)
+        val targetLevel = intent.getStringExtra(EXTRA_LEVEL) ?: "ALL"
+        binding.tvModeSubtitle.text = when {
+            isErrorMode -> getString(R.string.mode_error_review_subtitle)
+            targetLevel.equals("RANDOM", ignoreCase = true) -> getString(R.string.level_label_random)
+            streak >= STREAK_DIFFICULTY_THRESHOLD -> getString(R.string.triad_mode_subtitle_streak, verb.level.uppercase())
+            else -> getString(R.string.triad_mode_subtitle_normal)
         }
 
         // Hero Card Data
@@ -332,6 +380,7 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             if (i < currentOptions.size) {
                 card.visibility = View.VISIBLE
                 card.isEnabled = true
+                card.isClickable = true
                 textView.text = currentOptions[i]
                 card.setCardBackgroundColor(defaultBg)
                 card.strokeColor = defaultStroke
@@ -404,46 +453,66 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         binding.tvSlotV3Val.text = verb.pastParticiple
         binding.tvSlotV3Ipa.text = verb.ipaParticiple.ifBlank { "/${verb.pastParticiple}/" }
 
-        // Increase streak and score
-        streak++
-        if (streak > maxStreak) {
-            maxStreak = streak
-        }
-        correctCount++
-
-        val comboBonus = streak * 3
-        val gainedExp = 10 + comboBonus
-        totalExp += gainedExp
-
-        binding.tvStreakCount.text = getString(R.string.triad_streak_format, streak)
-
-        // Record successful result for the Summary Screen
-        sessionResults.add(
-            TriadVerbResult(
-                verb = verb,
-                isCorrect = true,
-                wrongSelection = "",
-                correctExpected = ""
-            )
-        )
-
-        // Pronounce correct full triad with TTS
+        // Always pronounce the full 3-tense triad once V2 and V3 are completed
         speakText("${verb.base}, ${verb.past}, ${verb.pastParticiple}")
 
-        // Save progress to database
-        lifecycleScope.launch {
-            repository.recordPracticeAttempt(verb.base, isCorrect = true, mode = "Tríada Rápida")
+        if (!currentVerbHadError) {
+            streak++
+            if (streak > maxStreak) {
+                maxStreak = streak
+            }
+            correctCount++
+
+            val comboBonus = streak * 3
+            val gainedExp = 10 + comboBonus
+            totalExp += gainedExp
+
+            binding.tvStreakCount.text = getString(R.string.triad_streak_format, streak)
+
+            sessionResults.add(
+                TriadVerbResult(
+                    verb = verb,
+                    isCorrect = true,
+                    wrongSelection = "",
+                    correctExpected = ""
+                )
+            )
+
+            lifecycleScope.launch {
+                repository.recordPracticeAttempt(verb.base, isCorrect = true, mode = "Tríada rápida")
+            }
+
+            binding.ivFeedbackIcon.setImageResource(R.drawable.ic_check)
+            binding.ivFeedbackIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.success))
+            binding.tvFeedbackTitle.text = getString(R.string.triad_correct_streak_title, gainedExp)
+            binding.tvFeedbackTitle.setTextColor(ContextCompat.getColor(this, R.color.success))
+
+            binding.tvFeedbackComboBadge.visibility = View.VISIBLE
+            binding.tvFeedbackComboBadge.text = getString(R.string.triad_combo_format, streak)
+            binding.tvFeedbackSubtitle.visibility = View.GONE
+        } else {
+            sessionResults.add(
+                TriadVerbResult(
+                    verb = verb,
+                    isCorrect = false,
+                    wrongSelection = firstWrongSelection,
+                    correctExpected = firstExpectedAnswer
+                )
+            )
+
+            lifecycleScope.launch {
+                repository.recordPracticeAttempt(verb.base, isCorrect = false, mode = "Tríada rápida")
+            }
+
+            binding.ivFeedbackIcon.setImageResource(R.drawable.ic_warning)
+            binding.ivFeedbackIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.error))
+            binding.tvFeedbackTitle.text = getString(R.string.triad_incorrect_title)
+            binding.tvFeedbackTitle.setTextColor(ContextCompat.getColor(this, R.color.error))
+
+            binding.tvFeedbackComboBadge.visibility = View.GONE
+            binding.tvFeedbackSubtitle.visibility = View.VISIBLE
+            binding.tvFeedbackSubtitle.text = getString(R.string.triad_incorrect_subtitle, firstExpectedAnswer)
         }
-
-        // Configure Success Feedback Card
-        binding.ivFeedbackIcon.setImageResource(R.drawable.ic_check)
-        binding.ivFeedbackIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.success))
-        binding.tvFeedbackTitle.text = getString(R.string.triad_correct_streak_title, gainedExp)
-        binding.tvFeedbackTitle.setTextColor(ContextCompat.getColor(this, R.color.success))
-
-        binding.tvFeedbackComboBadge.visibility = View.VISIBLE
-        binding.tvFeedbackComboBadge.text = getString(R.string.triad_combo_format, streak)
-        binding.tvFeedbackSubtitle.visibility = View.GONE
 
         val tipText = if (verb.commonErrorTip.isNotBlank()) {
             verb.commonErrorTip
@@ -456,7 +525,7 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             ?: "They ${verb.past} yesterday."
         binding.tvFeedbackExample.text = getString(R.string.triad_example_format, exampleSentence)
 
-        if (currentIndex == SESSION_SIZE - 1) {
+        if (currentIndex == activeSessionSize - 1) {
             binding.btnNextVerb.text = getString(R.string.triad_complete_button)
         } else {
             binding.btnNextVerb.text = getString(R.string.triad_next_button)
@@ -475,47 +544,24 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         isStepLocked = true
         disableAllOptionCards()
 
-        // Highlight selected wrong card with red error
         selectedCard.strokeColor = ContextCompat.getColor(this, R.color.error)
         selectedCard.setCardBackgroundColor(ContextCompat.getColor(this, R.color.error_container))
         val shake = AnimationUtils.loadAnimation(this, android.R.anim.fade_in)
         selectedCard.startAnimation(shake)
-
-        // Reveal the correct option card in green if present among options
         highlightCorrectCard(expectedAnswer)
 
-        // Reveal BOTH missing slots V2 and V3 so the user learns the full correct triad
-        binding.slotV2.setBackgroundResource(R.drawable.bg_triad_slot_completed)
-        binding.tvSlotV2Val.text = verb.past
-        binding.tvSlotV2Ipa.text = verb.ipaPast.ifBlank { "/${verb.past}/" }
-
-        binding.slotV3.setBackgroundResource(R.drawable.bg_triad_slot_completed)
-        binding.tvSlotV3Val.text = verb.pastParticiple
-        binding.tvSlotV3Ipa.text = verb.ipaParticiple.ifBlank { "/${verb.pastParticiple}/" }
+        if (!currentVerbHadError) {
+            currentVerbHadError = true
+            firstWrongSelection = selectedText
+            firstExpectedAnswer = expectedAnswer
+        }
 
         // Reset streak to 0
         streak = 0
         binding.tvStreakCount.text = getString(R.string.triad_streak_format, streak)
+        binding.tvCurrentInstruction.text = getString(R.string.triad_retry_short)
 
-        // Record failed result for the Radiography Summary
-        sessionResults.add(
-            TriadVerbResult(
-                verb = verb,
-                isCorrect = false,
-                wrongSelection = selectedText,
-                correctExpected = expectedAnswer
-            )
-        )
-
-        // Pronounce full correct triad with TTS so user hears proper pronunciation
-        speakText("${verb.base}, ${verb.past}, ${verb.pastParticiple}")
-
-        // Save attempt to database
-        lifecycleScope.launch {
-            repository.recordPracticeAttempt(verb.base, isCorrect = false, mode = "Tríada Rápida")
-        }
-
-        // Configure Error Feedback Card
+        // Configure red Error Feedback Card (Screenshot 2) on every error
         binding.ivFeedbackIcon.setImageResource(R.drawable.ic_warning)
         binding.ivFeedbackIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.error))
         binding.tvFeedbackTitle.text = getString(R.string.triad_incorrect_title)
@@ -536,10 +582,40 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             ?: "They ${verb.past} yesterday."
         binding.tvFeedbackExample.text = getString(R.string.triad_example_format, exampleSentence)
 
-        if (currentIndex == SESSION_SIZE - 1) {
-            binding.btnNextVerb.text = getString(R.string.triad_complete_button)
+        if (failedStep == 1) {
+            // Reveal V2 slot and let user proceed to answer ONLY the remaining V3 tense
+            binding.slotV2.setBackgroundResource(R.drawable.bg_triad_slot_completed)
+            binding.tvSlotV2Val.text = verb.past
+            binding.tvSlotV2Ipa.text = verb.ipaPast.ifBlank { "/${verb.past}/" }
+
+            pendingContinueToV3 = true
+            binding.btnNextVerb.text = getString(R.string.triad_continue_v3_btn)
         } else {
-            binding.btnNextVerb.text = getString(R.string.triad_next_button)
+            // Failed V3: reveal V3, speak full triad, record attempt, and move to next verb
+            binding.slotV3.setBackgroundResource(R.drawable.bg_triad_slot_completed)
+            binding.tvSlotV3Val.text = verb.pastParticiple
+            binding.tvSlotV3Ipa.text = verb.ipaParticiple.ifBlank { "/${verb.pastParticiple}/" }
+
+            speakText("${verb.base}, ${verb.past}, ${verb.pastParticiple}")
+
+            sessionResults.add(
+                TriadVerbResult(
+                    verb = verb,
+                    isCorrect = false,
+                    wrongSelection = firstWrongSelection,
+                    correctExpected = firstExpectedAnswer
+                )
+            )
+            lifecycleScope.launch {
+                repository.recordPracticeAttempt(verb.base, isCorrect = false, mode = "Tríada rápida")
+            }
+
+            pendingContinueToV3 = false
+            if (currentIndex == activeSessionSize - 1) {
+                binding.btnNextVerb.text = getString(R.string.triad_complete_button)
+            } else {
+                binding.btnNextVerb.text = getString(R.string.triad_next_button)
+            }
         }
 
         binding.cardFeedback.visibility = View.VISIBLE
@@ -573,7 +649,7 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun advanceToNextVerb() {
-        if (currentIndex < SESSION_SIZE - 1) {
+        if (currentIndex < activeSessionSize - 1) {
             currentIndex++
             renderCurrentVerb()
         } else {
@@ -583,19 +659,22 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun showSessionSummaryScreen() {
         timerJob?.cancel()
-        val elapsedSec = ((System.currentTimeMillis() - sessionStartTimeMs) / 1000).toInt()
+        val elapsedSec = maxOf(1, ((System.currentTimeMillis() - sessionStartTimeMs) / 1000).toInt())
 
-        val intent = Intent(this, QuickTriadSummaryActivity::class.java).apply {
-            putExtra(QuickTriadSummaryActivity.EXTRA_EXP, totalExp)
-            putExtra(QuickTriadSummaryActivity.EXTRA_CORRECT, correctCount)
-            putExtra(QuickTriadSummaryActivity.EXTRA_TOTAL, sessionVerbs.size)
-            putExtra(QuickTriadSummaryActivity.EXTRA_MAX_STREAK, maxStreak)
-            putExtra(QuickTriadSummaryActivity.EXTRA_TIME_SECONDS, elapsedSec)
-            putExtra(QuickTriadSummaryActivity.EXTRA_COMBO_BONUS, maxStreak * 5)
-            putExtra(QuickTriadSummaryActivity.EXTRA_RESULTS, ArrayList(sessionResults))
-        }
-        startActivity(intent)
-        finish()
+        QuickTriadSummaryActivity.launch(
+            activity = this,
+            gameTitle = getString(R.string.mod_1_title),
+            retryClassName = QuickTriadActivity::class.java.name,
+            retryLevel = intent.getStringExtra(EXTRA_LEVEL),
+            retryErrorMode = isErrorMode,
+            exp = totalExp,
+            correct = correctCount,
+            total = sessionVerbs.size,
+            maxStreak = maxStreak,
+            timeSeconds = elapsedSec,
+            comboBonus = maxStreak * 5,
+            results = ArrayList(sessionResults)
+        )
     }
 
     override fun onInit(status: Int) {

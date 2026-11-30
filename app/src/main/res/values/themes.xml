@@ -44,9 +44,14 @@
 
         <!-- Edge-to-Edge System Bar Configuration -->
         <item name="android:statusBarColor">#F8F9FF</item>
-        <item name="android:navigationBarColor">#E5EEFF</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+    </style>
+
+    <style name="Widget.VerboLandia.BottomNav.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/nav_active_indicator</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Small</item>
     </style>
 
     <!-- Aliases for compatibility -->

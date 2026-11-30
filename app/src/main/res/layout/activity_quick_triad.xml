@@ -98,13 +98,13 @@
         app:trackThickness="4dp"
         tools:progress="3" />
 
-    <!-- Full Screen Responsive Content Container -->
+    <!-- Full Screen Responsive Swiss Grid Container -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/gameplayContainer"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:paddingHorizontal="@dimen/margin"
-        android:paddingTop="@dimen/spacing_xs"
+        android:paddingTop="12dp"
         android:paddingBottom="@dimen/spacing_md"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toBottomOf="@id/progressBar">
@@ -161,9 +161,9 @@
             android:id="@+id/cardHeroVerb"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="12dp"
             app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-            app:cardCornerRadius="@dimen/rounded_lg"
+            app:cardCornerRadius="10dp"
             app:cardElevation="0dp"
             app:layout_constraintTop_toBottomOf="@id/layoutSubheader"
             app:strokeColor="?attr/colorOutlineVariant"
@@ -246,7 +246,7 @@
             android:id="@+id/tvTriadMatrixTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="14dp"
             android:text="@string/triad_matrix_title"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="@dimen/text_label_sm"
@@ -257,8 +257,8 @@
         <LinearLayout
             android:id="@+id/layoutSlots"
             android:layout_width="match_parent"
-            android:layout_height="68dp"
-            android:layout_marginTop="4dp"
+            android:layout_height="76dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal"
             android:weightSum="3"
             app:layout_constraintTop_toBottomOf="@id/tvTriadMatrixTitle">
@@ -273,7 +273,7 @@
                 android:background="@drawable/bg_triad_slot_completed"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingHorizontal="4dp">
+                android:paddingHorizontal="6dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -307,12 +307,12 @@
                 android:id="@+id/slotV2"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginHorizontal="2dp"
+                android:layout_marginHorizontal="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_triad_slot_active"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingHorizontal="4dp">
+                android:paddingHorizontal="6dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -381,30 +381,22 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Options Header Row -->
+        <!-- Options Header Row (Single clean instruction, no wrapping) -->
         <LinearLayout
             android:id="@+id/layoutOptionsHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             app:layout_constraintTop_toBottomOf="@id/layoutSlots">
 
             <TextView
-                android:id="@+id/tvOptionsTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/triad_options_title"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="@dimen/text_label_sm"
-                android:textStyle="bold" />
-
-            <TextView
                 android:id="@+id/tvCurrentInstruction"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/triad_select_v2"
                 android:textColor="?attr/colorPrimary"
                 android:textSize="@dimen/text_label_sm"
@@ -416,8 +408,8 @@
             android:id="@+id/layoutOptionsGrid"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="10dp"
             android:orientation="vertical"
             android:weightSum="2"
             app:layout_constraintBottom_toTopOf="@id/cardFeedback"
@@ -427,7 +419,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginBottom="6dp"
+                android:layout_marginBottom="5dp"
                 android:layout_weight="1"
                 android:orientation="horizontal">
 
@@ -439,10 +431,10 @@
                     android:layout_marginEnd="5dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="@dimen/rounded_md"
+                    app:cardCornerRadius="8dp"
                     app:cardElevation="0dp"
                     app:strokeColor="?attr/colorOutlineVariant"
-                    app:strokeWidth="1.5dp">
+                    app:strokeWidth="1dp">
 
                     <TextView
                         android:id="@+id/tvOpt1"
@@ -463,10 +455,10 @@
                     android:layout_marginStart="5dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="@dimen/rounded_md"
+                    app:cardCornerRadius="8dp"
                     app:cardElevation="0dp"
                     app:strokeColor="?attr/colorOutlineVariant"
-                    app:strokeWidth="1.5dp">
+                    app:strokeWidth="1dp">
 
                     <TextView
                         android:id="@+id/tvOpt2"
@@ -484,7 +476,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="5dp"
                 android:layout_weight="1"
                 android:orientation="horizontal">
 
@@ -496,10 +488,10 @@
                     android:layout_marginEnd="5dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="@dimen/rounded_md"
+                    app:cardCornerRadius="8dp"
                     app:cardElevation="0dp"
                     app:strokeColor="?attr/colorOutlineVariant"
-                    app:strokeWidth="1.5dp">
+                    app:strokeWidth="1dp">
 
                     <TextView
                         android:id="@+id/tvOpt3"
@@ -520,10 +512,10 @@
                     android:layout_marginStart="5dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="@dimen/rounded_md"
+                    app:cardCornerRadius="8dp"
                     app:cardElevation="0dp"
                     app:strokeColor="?attr/colorOutlineVariant"
-                    app:strokeWidth="1.5dp">
+                    app:strokeWidth="1dp">
 
                     <TextView
                         android:id="@+id/tvOpt4"

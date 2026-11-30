@@ -72,19 +72,22 @@ class SignupActivity : AppCompatActivity() {
                 startActivity(intent)
                 finish()
             }.onFailure { throwable ->
-                val messageRes = if (throwable is AuthException &&
-                    throwable.code == AuthException.ErrorCode.EMAIL_ALREADY_EXISTS
-                ) {
-                    R.string.auth_error_email_exists
-                } else {
-                    R.string.auth_error_generic
+                val messageRes = when ((throwable as? AuthException)?.code) {
+                    AuthException.ErrorCode.EMAIL_ALREADY_EXISTS -> {
+                        binding.tilEmail.error = getString(R.string.auth_error_email_exists)
+                        R.string.auth_error_email_exists
+                    }
+                    AuthException.ErrorCode.NETWORK_ERROR -> R.string.auth_error_network
+                    else -> R.string.auth_error_generic
                 }
-                Snackbar.make(binding.root, messageRes, Snackbar.LENGTH_LONG).show()
+                binding.tvErrorBanner.text = getString(messageRes)
+                binding.cardErrorBanner.visibility = View.VISIBLE
             }
         }
     }
 
     private fun clearErrors() {
+        binding.cardErrorBanner.visibility = View.GONE
         binding.tilName.error = null
         binding.tilCity.error = null
         binding.tilCountry.error = null

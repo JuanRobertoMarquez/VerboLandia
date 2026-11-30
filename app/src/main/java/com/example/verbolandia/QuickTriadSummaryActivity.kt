@@ -1,6 +1,7 @@
 package com.example.verbolandia
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +26,43 @@ class QuickTriadSummaryActivity : AppCompatActivity() {
         const val EXTRA_TIME_SECONDS = "extra_time_seconds"
         const val EXTRA_COMBO_BONUS = "extra_combo_bonus"
         const val EXTRA_RESULTS = "extra_results"
+        const val EXTRA_GAME_TITLE = "extra_game_title"
+        const val EXTRA_RETRY_CLASS = "extra_retry_class"
+        const val EXTRA_RETRY_LEVEL = "extra_retry_level"
+        const val EXTRA_RETRY_ERROR_MODE = "extra_retry_error_mode"
+
+        fun launch(
+            activity: Activity,
+            gameTitle: String,
+            retryClassName: String,
+            retryLevel: String? = null,
+            retryErrorMode: Boolean = false,
+            exp: Int,
+            correct: Int,
+            total: Int,
+            maxStreak: Int,
+            timeSeconds: Int,
+            comboBonus: Int,
+            results: ArrayList<TriadVerbResult>
+        ) {
+            val intent = Intent(activity, QuickTriadSummaryActivity::class.java).apply {
+                putExtra(EXTRA_GAME_TITLE, gameTitle)
+                putExtra(EXTRA_RETRY_CLASS, retryClassName)
+                if (!retryLevel.isNullOrBlank()) {
+                    putExtra(EXTRA_RETRY_LEVEL, retryLevel)
+                }
+                putExtra(EXTRA_RETRY_ERROR_MODE, retryErrorMode)
+                putExtra(EXTRA_EXP, exp)
+                putExtra(EXTRA_CORRECT, correct)
+                putExtra(EXTRA_TOTAL, total)
+                putExtra(EXTRA_MAX_STREAK, maxStreak)
+                putExtra(EXTRA_TIME_SECONDS, timeSeconds)
+                putExtra(EXTRA_COMBO_BONUS, comboBonus)
+                putExtra(EXTRA_RESULTS, results)
+            }
+            activity.startActivity(intent)
+            activity.finish()
+        }
     }
 
     private lateinit var binding: ActivityQuickTriadSummaryBinding
@@ -52,6 +90,7 @@ class QuickTriadSummaryActivity : AppCompatActivity() {
         bindData()
         setupListeners()
         loadMasteryLevel()
+        com.example.verbolandia.widget.VerbAppWidgetProvider.updateAllWidgets(this)
     }
 
     @Suppress("DEPRECATION", "UNCHECKED_CAST")
@@ -66,15 +105,20 @@ class QuickTriadSummaryActivity : AppCompatActivity() {
 
         val results = intent.getSerializableExtra(EXTRA_RESULTS) as? ArrayList<TriadVerbResult> ?: arrayListOf()
 
+        val gameTitle = intent.getStringExtra(EXTRA_GAME_TITLE)
+            ?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.triad_summary_nav_title)
+        binding.tvSummaryNavTitle.text = gameTitle.uppercase()
+
         // 1. Trophy & EXP
-        binding.tvRoundBadge.text = getString(R.string.triad_round_badge_format, total, total)
         binding.tvSummaryExpGained.text = getString(R.string.triad_exp_gained_format, exp)
         binding.tvSummaryComboBonus.text = getString(R.string.triad_combo_bonus_format, comboBonus)
 
-        if (correct >= 8) {
+        val accuracyPct = if (total > 0) (correct * 100) / total else 0
+        if (accuracyPct >= 80) {
             binding.tvSummaryHeadline.text = getString(R.string.triad_headline_flawless)
             binding.tvSummarySubheader.text = getString(R.string.triad_sub_flawless)
-        } else if (correct >= 5) {
+        } else if (accuracyPct >= 50) {
             binding.tvSummaryHeadline.text = getString(R.string.triad_headline_good)
             binding.tvSummarySubheader.text = getString(R.string.triad_sub_good)
         } else {
@@ -83,9 +127,8 @@ class QuickTriadSummaryActivity : AppCompatActivity() {
         }
 
         // 2. Metrics
-        val accuracyPct = if (total > 0) (correct * 100) / total else 0
         binding.tvSummaryAccuracyPct.text = getString(R.string.percentage_format, accuracyPct)
-        binding.tvSummaryAccuracyCount.text = getString(R.string.triad_accuracy_format, correct, total, accuracyPct)
+        binding.tvSummaryAccuracyCount.text = getString(R.string.triad_accuracy_compact_format, correct, total)
 
         binding.tvSummaryMaxStreak.text = getString(R.string.triad_streak_format, maxStreak)
         binding.tvSummaryStreakLabel.text = if (maxStreak >= 4) getString(R.string.triad_streak_hot) else getString(R.string.triad_streak_warming)
@@ -97,7 +140,6 @@ class QuickTriadSummaryActivity : AppCompatActivity() {
         binding.tvSummarySpeedPace.text = getString(R.string.triad_pace_format, avgSecPerVerb)
 
         // 3. Verb Radiography List
-        binding.tvAnalyzedCountBadge.text = getString(R.string.triad_analyzed_badge_format, results.size)
         binding.rvSummaryVerbs.layoutManager = LinearLayoutManager(this)
         binding.rvSummaryVerbs.adapter = TriadSummaryAdapter(results)
     }
@@ -112,8 +154,22 @@ class QuickTriadSummaryActivity : AppCompatActivity() {
         }
 
         binding.btnRetrySession.setOnClickListener {
-            val intent = Intent(this, QuickTriadActivity::class.java)
-            startActivity(intent)
+            val retryClassName = intent.getStringExtra(EXTRA_RETRY_CLASS)
+            val retryClass = try {
+                if (!retryClassName.isNullOrBlank()) Class.forName(retryClassName) else QuickTriadActivity::class.java
+            } catch (_: ClassNotFoundException) {
+                QuickTriadActivity::class.java
+            }
+            val retryIntent = Intent(this, retryClass).apply {
+                val retryLevel = intent.getStringExtra(EXTRA_RETRY_LEVEL)
+                if (!retryLevel.isNullOrBlank()) {
+                    putExtra("extra_level", retryLevel)
+                }
+                if (intent.getBooleanExtra(EXTRA_RETRY_ERROR_MODE, false)) {
+                    putExtra("extra_error_mode", true)
+                }
+            }
+            startActivity(retryIntent)
             finish()
         }
 
@@ -129,7 +185,10 @@ class QuickTriadSummaryActivity : AppCompatActivity() {
         val maxStreak = intent.getIntExtra(EXTRA_MAX_STREAK, 0)
         val accuracyPct = if (total > 0) (correct * 100) / total else 0
 
-        val shareText = getString(R.string.triad_share_text_format, correct, total, accuracyPct, maxStreak, exp)
+        val gameTitle = intent.getStringExtra(EXTRA_GAME_TITLE)
+            ?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.mod_1_title)
+        val shareText = getString(R.string.summary_share_text_format, gameTitle, correct, total, accuracyPct, maxStreak, exp)
 
         val sendIntent = Intent().apply {
             action = Intent.ACTION_SEND

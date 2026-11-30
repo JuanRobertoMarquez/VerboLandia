@@ -37,6 +37,7 @@
             app:layout_constraintTop_toTopOf="parent">
 
             <TextView
+                android:id="@+id/tvSummaryNavTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/triad_summary_nav_title"
@@ -80,7 +81,7 @@
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/margin"
             android:paddingTop="@dimen/spacing_sm"
-            android:paddingBottom="@dimen/spacing_lg">
+            android:paddingBottom="@dimen/spacing_sm">
 
             <!-- Hero Trophy Card -->
             <com.google.android.material.card.MaterialCardView
@@ -88,7 +89,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="@dimen/rounded_xl"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp">
@@ -98,46 +99,17 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_horizontal"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_md">
-
-                    <!-- Trophy Badge -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_pill_detail_badge"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="4dp">
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_medal"
-                            app:tint="@color/accent_gold" />
-
-                        <TextView
-                            android:id="@+id/tvRoundBadge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
-                            android:textColor="@color/accent_gold"
-                            android:textSize="@dimen/text_label_sm"
-                            android:textStyle="bold"
-                            tools:text="Ronda 10/10" />
-                    </LinearLayout>
+                    android:padding="12dp">
 
                     <TextView
                         android:id="@+id/tvSummaryHeadline"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xs"
                         android:text="@string/triad_summary_headline"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="@dimen/text_headline_lg"
                         android:textStyle="bold"
-                        tools:text="¡Tríada Completada!" />
+                        tools:text="¡Sesión Completada!" />
 
                     <TextView
                         android:id="@+id/tvSummarySubheader"
@@ -148,17 +120,17 @@
                         android:text="@string/triad_summary_subheader"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="@dimen/text_body_sm"
-                        tools:text="Buen esfuerzo. Cada repetición consolida los patrones irregulares en tu memoria verbal." />
+                        tools:text="La práctica constante es la clave. Sigue repasando estos verbos." />
 
                     <!-- EXP Gained Banner -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
+                        android:layout_marginTop="10dp"
                         android:background="@drawable/bg_matrix_card"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <ImageView
                             android:layout_width="28dp"
@@ -207,35 +179,37 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 3 Row Metric Cards -->
+            <!-- 3 Row Metric Cards (Equal Height Swiss Grid) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_sm"
+                android:layout_marginTop="8dp"
+                android:baselineAligned="false"
                 android:orientation="horizontal"
                 android:weightSum="3">
 
                 <!-- Precision Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginEnd="4dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="@dimen/rounded_md"
+                    app:cardCornerRadius="8dp"
                     app:cardElevation="0dp"
                     app:strokeColor="?attr/colorOutlineVariant"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:orientation="vertical"
-                        android:padding="@dimen/spacing_sm">
+                        android:padding="10dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:maxLines="1"
                             android:text="@string/triad_summary_accuracy_label"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="@dimen/text_label_sm" />
@@ -252,35 +226,38 @@
 
                         <TextView
                             android:id="@+id/tvSummaryAccuracyCount"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:textColor="?attr/colorPrimary"
                             android:textSize="@dimen/text_label_sm"
-                            tools:text="8 de 10" />
+                            tools:text="8/10 aciertos" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- Streak Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginHorizontal="2dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="@dimen/rounded_md"
+                    app:cardCornerRadius="8dp"
                     app:cardElevation="0dp"
                     app:strokeColor="?attr/colorOutlineVariant"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:orientation="vertical"
-                        android:padding="@dimen/spacing_sm">
+                        android:padding="10dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:maxLines="1"
                             android:text="@string/triad_summary_streak_label"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="@dimen/text_label_sm" />
@@ -311,8 +288,10 @@
 
                         <TextView
                             android:id="@+id/tvSummaryStreakLabel"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="@dimen/text_label_sm"
                             tools:text="¡Imparable!" />
@@ -322,24 +301,25 @@
                 <!-- Time Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_marginStart="4dp"
                     android:layout_weight="1"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="@dimen/rounded_md"
+                    app:cardCornerRadius="8dp"
                     app:cardElevation="0dp"
                     app:strokeColor="?attr/colorOutlineVariant"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:orientation="vertical"
-                        android:padding="@dimen/spacing_sm">
+                        android:padding="10dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:maxLines="1"
                             android:text="@string/triad_summary_time_label"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="@dimen/text_label_sm" />
@@ -371,8 +351,10 @@
 
                         <TextView
                             android:id="@+id/tvSummarySpeedPace"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="@dimen/text_label_sm"
                             tools:text="~10s / verbo" />
@@ -384,9 +366,9 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
+                android:layout_marginTop="8dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="@dimen/rounded_lg"
+                app:cardCornerRadius="8dp"
                 app:cardElevation="0dp"
                 app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp">
@@ -449,72 +431,24 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Radiografía de Verbos Section Header -->
-            <LinearLayout
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/triad_summary_errors_title"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="@dimen/text_label_md"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvAnalyzedCountBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_detail_badge"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="2dp"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="@dimen/text_label_sm"
-                    tools:text="10 Analizados" />
-            </LinearLayout>
-
-            <!-- Spaced Repetition Info Box -->
+                android:layout_marginTop="10dp"
+                android:text="@string/triad_summary_errors_title"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="@dimen/text_label_md"
+                android:textStyle="bold" />
 
             <!-- Recycler View of Analyzed Verbs -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvSummaryVerbs"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="6dp"
                 android:nestedScrollingEnabled="false"
                 tools:itemCount="3"
                 tools:listitem="@layout/item_triad_summary_verb" />
-
-            <!-- Spaced Repetition Bottom Banner -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_sm"
-                android:background="@drawable/bg_pill_sync"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="12dp">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_lightbulb"
-                    app:tint="?attr/colorPrimary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:text="@string/triad_summary_retention_tip"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="@dimen/text_label_sm" />
-            </LinearLayout>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

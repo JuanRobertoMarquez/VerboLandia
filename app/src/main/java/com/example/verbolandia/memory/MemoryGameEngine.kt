@@ -14,7 +14,7 @@ class MemoryGameEngine(
 
     var pairsFound: Int = 0
         private set
-    val pairsTotal: Int = 6
+    val pairsTotal: Int = minOf(6, verbs.distinctBy { it.base.lowercase() }.size).coerceAtLeast(1)
 
     var streak: Int = 0
         private set
@@ -35,7 +35,7 @@ class MemoryGameEngine(
         streak = 0
         firstFlippedIndex = null
 
-        val selectedVerbs = verbs.shuffled(rng).take(pairsTotal)
+        val selectedVerbs = verbs.distinctBy { it.base.lowercase() }.shuffled(rng).take(pairsTotal)
         var cardId = 0
 
         for (verb in selectedVerbs) {

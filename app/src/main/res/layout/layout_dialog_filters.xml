@@ -12,7 +12,7 @@
         android:layout_width="40dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="@dimen/spacing_md"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/bg_badge_small"
         android:backgroundTint="?attr/colorOutlineVariant" />
 
@@ -33,107 +33,223 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="@dimen/text_body_sm" />
 
-    <!-- Section: Tipo de Verbo -->
+    <!-- Swiss Grid Hairline Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:background="?attr/colorOutlineVariant" />
+
+    <!-- Section: Tipo de Verbo (3-Column Swiss Grid) -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_lg"
+        android:layout_marginTop="12dp"
         android:text="@string/filter_type_header"
         android:textColor="?attr/colorPrimary"
         android:textSize="@dimen/text_label_sm"
         android:textStyle="bold" />
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/chipGroupCategory"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_xs"
-        app:selectionRequired="true"
-        app:singleSelection="true">
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipCatAll"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="@string/filter_all" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCatAll"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="6dp"
+            android:text="@string/filter_all"
+            android:textSize="12sp"
+            app:cornerRadius="8dp" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipCatIrregular"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filter_irregular" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCatIrregular"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="6dp"
+            android:text="@string/filter_irregular"
+            android:textSize="12sp"
+            app:cornerRadius="8dp" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipCatRegular"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filter_regular" />
-    </com.google.android.material.chip.ChipGroup>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCatRegular"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="6dp"
+            android:text="@string/filter_regular"
+            android:textSize="12sp"
+            app:cornerRadius="8dp" />
+    </LinearLayout>
 
-    <!-- Section: Nivel MCER -->
+    <!-- Section: Nivel MCER (2-Column Swiss Grid A1-C2) -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_md"
+        android:layout_marginTop="14dp"
         android:text="@string/filter_level_header"
         android:textColor="?attr/colorPrimary"
         android:textSize="@dimen/text_label_sm"
         android:textStyle="bold" />
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/chipGroupLevel"
+    <!-- Row 1: Full width All Levels -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnLvlAll"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginTop="8dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:maxLines="1"
+        android:text="@string/filter_all_levels"
+        android:textSize="12sp"
+        app:cornerRadius="8dp" />
+
+    <!-- Row 2: A1 | A2 -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_xs"
-        app:selectionRequired="true"
-        app:singleSelection="true">
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipLvlAll"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="@string/filter_all_levels" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLvlA1"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:text="@string/filter_a1"
+            android:textSize="12sp"
+            app:cornerRadius="8dp" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipLvlA1"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filter_a1" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLvlA2"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:text="@string/filter_a2"
+            android:textSize="12sp"
+            app:cornerRadius="8dp" />
+    </LinearLayout>
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipLvlA2"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filter_a2" />
+    <!-- Row 3: B1 | B2 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipLvlB1"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filter_b1" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLvlB1"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:text="@string/filter_b1"
+            android:textSize="12sp"
+            app:cornerRadius="8dp" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipLvlB2"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filter_b2" />
-    </com.google.android.material.chip.ChipGroup>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLvlB2"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:text="@string/filter_b2"
+            android:textSize="12sp"
+            app:cornerRadius="8dp" />
+    </LinearLayout>
+
+    <!-- Row 4: C1 | C2 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLvlC1"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:text="@string/filter_c1"
+            android:textSize="12sp"
+            app:cornerRadius="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLvlC2"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:text="@string/filter_c2"
+            android:textSize="12sp"
+            app:cornerRadius="8dp" />
+    </LinearLayout>
 
     <!-- Bottom Buttons: Reset & Apply -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_lg"
+        android:layout_marginTop="16dp"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
@@ -141,9 +257,10 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
             android:layout_height="@dimen/button_height"
-            android:layout_marginEnd="@dimen/spacing_sm"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:text="@string/btn_reset" />
+            android:text="@string/btn_reset"
+            app:cornerRadius="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnApplyFilters"
@@ -151,7 +268,8 @@
             android:layout_width="0dp"
             android:layout_height="@dimen/button_height"
             android:layout_weight="1"
-            android:text="@string/btn_apply" />
+            android:text="@string/btn_apply"
+            app:cornerRadius="8dp" />
     </LinearLayout>
 
 </LinearLayout>

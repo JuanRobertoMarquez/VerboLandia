@@ -463,35 +463,46 @@ class DictionaryFragment : Fragment() {
         val dialogBinding = LayoutDialogFiltersBinding.inflate(layoutInflater)
         dialog.setContentView(dialogBinding.root)
 
-        when (viewModel.filterCategory.value) {
-            "IRREGULAR" -> dialogBinding.chipCatIrregular.isChecked = true
-            "REGULAR" -> dialogBinding.chipCatRegular.isChecked = true
-            else -> dialogBinding.chipCatAll.isChecked = true
+        var selectedCat = viewModel.filterCategory.value
+        var selectedLvl = viewModel.filterLevel.value
+
+        val catButtons = mapOf(
+            "ALL" to dialogBinding.btnCatAll,
+            "IRREGULAR" to dialogBinding.btnCatIrregular,
+            "REGULAR" to dialogBinding.btnCatRegular
+        )
+        val lvlButtons = mapOf(
+            "ALL" to dialogBinding.btnLvlAll,
+            "A1" to dialogBinding.btnLvlA1,
+            "A2" to dialogBinding.btnLvlA2,
+            "B1" to dialogBinding.btnLvlB1,
+            "B2" to dialogBinding.btnLvlB2,
+            "C1" to dialogBinding.btnLvlC1,
+            "C2" to dialogBinding.btnLvlC2
+        )
+
+        fun refreshGridSelection() {
+            styleSwissFilterGroup(catButtons, selectedCat)
+            styleSwissFilterGroup(lvlButtons, selectedLvl)
         }
 
-        when (viewModel.filterLevel.value) {
-            "A1" -> dialogBinding.chipLvlA1.isChecked = true
-            "A2" -> dialogBinding.chipLvlA2.isChecked = true
-            "B1" -> dialogBinding.chipLvlB1.isChecked = true
-            "B2" -> dialogBinding.chipLvlB2.isChecked = true
-            else -> dialogBinding.chipLvlAll.isChecked = true
+        catButtons.forEach { (key, button) ->
+            button.setOnClickListener {
+                selectedCat = key
+                refreshGridSelection()
+            }
         }
+
+        lvlButtons.forEach { (key, button) ->
+            button.setOnClickListener {
+                selectedLvl = key
+                refreshGridSelection()
+            }
+        }
+
+        refreshGridSelection()
 
         dialogBinding.btnApplyFilters.setOnClickListener {
-            val selectedCat = when (dialogBinding.chipGroupCategory.checkedChipId) {
-                R.id.chipCatIrregular -> "IRREGULAR"
-                R.id.chipCatRegular -> "REGULAR"
-                else -> "ALL"
-            }
-
-            val selectedLvl = when (dialogBinding.chipGroupLevel.checkedChipId) {
-                R.id.chipLvlA1 -> "A1"
-                R.id.chipLvlA2 -> "A2"
-                R.id.chipLvlB1 -> "B1"
-                R.id.chipLvlB2 -> "B2"
-                else -> "ALL"
-            }
-
             showSkeletonLoading()
             viewModel.applyFilters(selectedCat, selectedLvl)
             dialog.dismiss()
@@ -506,6 +517,44 @@ class DictionaryFragment : Fragment() {
         }
 
         dialog.show()
+    }
+
+    private fun styleSwissFilterGroup(
+        buttons: Map<String, com.google.android.material.button.MaterialButton>,
+        selectedKey: String
+    ) {
+        val ctx = requireContext()
+        val primaryColor = com.google.android.material.color.MaterialColors.getColor(
+            ctx, androidx.appcompat.R.attr.colorPrimary, 0
+        )
+        val onPrimaryColor = com.google.android.material.color.MaterialColors.getColor(
+            ctx, com.google.android.material.R.attr.colorOnPrimary, 0
+        )
+        val surfaceColor = com.google.android.material.color.MaterialColors.getColor(
+            ctx, com.google.android.material.R.attr.colorSurfaceContainerLow, 0
+        )
+        val onSurfaceColor = com.google.android.material.color.MaterialColors.getColor(
+            ctx, com.google.android.material.R.attr.colorOnSurface, 0
+        )
+        val outlineColor = com.google.android.material.color.MaterialColors.getColor(
+            ctx, com.google.android.material.R.attr.colorOutlineVariant, 0
+        )
+        val strokePx = (1 * resources.displayMetrics.density).toInt()
+
+        buttons.forEach { (key, button) ->
+            val isSelected = key.equals(selectedKey, ignoreCase = true)
+            if (isSelected) {
+                button.backgroundTintList = android.content.res.ColorStateList.valueOf(primaryColor)
+                button.setTextColor(onPrimaryColor)
+                button.strokeColor = android.content.res.ColorStateList.valueOf(primaryColor)
+                button.strokeWidth = 0
+            } else {
+                button.backgroundTintList = android.content.res.ColorStateList.valueOf(surfaceColor)
+                button.setTextColor(onSurfaceColor)
+                button.strokeColor = android.content.res.ColorStateList.valueOf(outlineColor)
+                button.strokeWidth = strokePx
+            }
+        }
     }
 
     private fun showHistoryList(history: List<Verb>) {

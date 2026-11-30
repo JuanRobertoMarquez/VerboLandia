@@ -72,6 +72,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         NotificationHelper.createNotificationChannel(this)
+        com.example.verbolandia.util.StudyReminderReceiver.scheduleDailyStreakCheck(this)
         checkAndRequestNotificationPermission()
 
         val navHostFragment = supportFragmentManager

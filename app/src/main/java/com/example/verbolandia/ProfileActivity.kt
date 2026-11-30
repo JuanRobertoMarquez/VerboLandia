@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.example.verbolandia.data.AuthException
 import com.example.verbolandia.data.AuthProvider
 import com.example.verbolandia.data.VerbRepository
 import com.example.verbolandia.databinding.ActivityProfileBinding
@@ -92,8 +93,13 @@ class ProfileActivity : AppCompatActivity() {
             result.onSuccess { updated ->
                 updateSyncTimestamp(updated.lastSyncedAt)
                 Snackbar.make(binding.root, R.string.profile_sync_success, Snackbar.LENGTH_SHORT).show()
-            }.onFailure {
-                Snackbar.make(binding.root, R.string.auth_error_generic, Snackbar.LENGTH_SHORT).show()
+            }.onFailure { throwable ->
+                val messageRes = if ((throwable as? AuthException)?.code == AuthException.ErrorCode.NETWORK_ERROR) {
+                    R.string.auth_error_network
+                } else {
+                    R.string.auth_error_generic
+                }
+                Snackbar.make(binding.root, messageRes, Snackbar.LENGTH_LONG).show()
             }
         }
     }

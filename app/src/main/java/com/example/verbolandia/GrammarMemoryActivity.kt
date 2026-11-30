@@ -12,10 +12,12 @@ import androidx.recyclerview.widget.GridLayoutManager
 import com.example.verbolandia.data.VerbRepository
 import com.example.verbolandia.databinding.ActivityGrammarMemoryBinding
 import com.example.verbolandia.memory.MemoryCardAdapter
+import com.example.verbolandia.memory.MemoryCardRole
 import com.example.verbolandia.memory.MemoryFlipResult
 import com.example.verbolandia.memory.MemoryGameEngine
+import com.example.verbolandia.model.TriadVerbResult
+import com.example.verbolandia.model.Verb
 import com.example.verbolandia.util.AudioSpeaker
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,6 +27,7 @@ class GrammarMemoryActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_LEVEL = "extra_level"
+        const val EXTRA_ERROR_MODE = "extra_error_mode"
     }
 
     private lateinit var binding: ActivityGrammarMemoryBinding
@@ -32,8 +35,12 @@ class GrammarMemoryActivity : AppCompatActivity() {
     private lateinit var adapter: MemoryCardAdapter
 
     private var currentLevel: String = "ALL"
+    private var isErrorMode: Boolean = false
     private var gameEngine: MemoryGameEngine? = null
     private var isProcessingFlip = false
+    private var sessionStartTimeMs: Long = 0L
+    private val sessionVerbsMap = mutableMapOf<String, Verb>()
+    private val missedBases = mutableSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +56,7 @@ class GrammarMemoryActivity : AppCompatActivity() {
 
         repository = VerbRepository.getInstance(applicationContext)
         currentLevel = intent.getStringExtra(EXTRA_LEVEL) ?: "ALL"
+        isErrorMode = intent.getBooleanExtra(EXTRA_ERROR_MODE, false)
 
         setupUI()
         loadNewMemoryGame()
@@ -57,13 +65,21 @@ class GrammarMemoryActivity : AppCompatActivity() {
     private fun setupUI() {
         binding.btnBack.setOnClickListener { finish() }
 
-        binding.tvMemorySubtitle.text = getString(R.string.memory_subtitle_format, currentLevel)
+        binding.tvMemorySubtitle.text = if (isErrorMode) {
+            getString(R.string.mode_error_review_subtitle)
+        } else {
+            getString(R.string.memory_subtitle_format, currentLevel)
+        }
 
         binding.rvCards.layoutManager = GridLayoutManager(this, 3)
         adapter = MemoryCardAdapter(emptyList()) { position ->
             handleCardClick(position)
         }
         binding.rvCards.adapter = adapter
+        binding.rvCards.itemAnimator = null
+        binding.rvCards.post {
+            updateMemoryCardHeights()
+        }
 
         binding.btnAudioHint.setOnClickListener {
             val engine = gameEngine ?: return@setOnClickListener
@@ -92,6 +108,8 @@ class GrammarMemoryActivity : AppCompatActivity() {
     }
 
     private fun loadNewMemoryGame() {
+        sessionStartTimeMs = System.currentTimeMillis()
+        missedBases.clear()
         lifecycleScope.launch {
             val isPast = kotlin.random.Random.nextBoolean()
             val tenseTitle = if (isPast) {
@@ -102,12 +120,23 @@ class GrammarMemoryActivity : AppCompatActivity() {
             binding.tvTargetTensePill.text = getString(R.string.memory_target_tense_format, tenseTitle)
 
             val verbs = withContext(Dispatchers.IO) {
-                val all = repository.getCatalogVerbs(category = "ALL", level = currentLevel)
-                all.filter { it.isIrregular || it.isCommon }.shuffled()
+                val pool = if (isErrorMode) {
+                    repository.getErrorVerbs()
+                } else {
+                    val all = repository.getCatalogVerbs(category = "ALL", level = currentLevel)
+                    if (currentLevel.equals("ALL", ignoreCase = true)) {
+                        all.filter { it.isIrregular || it.isCommon }
+                    } else {
+                        all
+                    }
+                }
+                pool.shuffled()
             }
+            verbs.forEach { sessionVerbsMap[it.base.lowercase()] = it }
 
-            if (verbs.size < 6) {
+            if (verbs.isEmpty() || (!isErrorMode && verbs.size < 6)) {
                 Snackbar.make(binding.root, R.string.snackbar_no_weak_verbs, Snackbar.LENGTH_SHORT).show()
+                if (isErrorMode) finish()
                 return@launch
             }
 
@@ -117,8 +146,31 @@ class GrammarMemoryActivity : AppCompatActivity() {
                 isPastTense = isPast
             )
             gameEngine = engine
+            val levelLabel = when {
+                isErrorMode -> getString(R.string.mode_error_review_subtitle)
+                currentLevel.equals("RANDOM", ignoreCase = true) -> getString(R.string.level_label_random)
+                currentLevel.equals("BASIC", ignoreCase = true) -> getString(R.string.level_label_basic)
+                currentLevel.equals("INTERMEDIATE", ignoreCase = true) -> getString(R.string.level_label_inter)
+                currentLevel.equals("ADVANCED", ignoreCase = true) -> getString(R.string.level_label_adv)
+                else -> currentLevel
+            }
+            binding.tvMemorySubtitle.text = getString(R.string.memory_subtitle_dynamic_format, levelLabel, engine.pairsTotal)
+            isProcessingFlip = false
             adapter.updateCards(engine.cards)
+            binding.rvCards.post { updateMemoryCardHeights() }
             updateBadgesUI()
+        }
+    }
+
+    private fun updateMemoryCardHeights() {
+        val totalHeight = binding.rvCards.height
+        if (totalHeight > 0) {
+            val rows = ((adapter.itemCount + 2) / 3).coerceIn(1, 4)
+            val marginPx = (resources.displayMetrics.density * 10).toInt()
+            val cardHeight = ((totalHeight / rows) - marginPx).coerceAtMost((totalHeight / 2) - marginPx)
+            if (cardHeight > 0) {
+                adapter.updateCardHeight(cardHeight)
+            }
         }
     }
 
@@ -135,16 +187,22 @@ class GrammarMemoryActivity : AppCompatActivity() {
             }
             is MemoryFlipResult.MatchFound -> {
                 adapter.notifyItemChanged(position)
-                AudioSpeaker.speak(this, result.card2.displayText)
+                val baseWord = result.card1.verbBase
+                val conjugatedWord = if (result.card1.role == MemoryCardRole.CONJUGATED_FORM) {
+                    result.card1.displayText
+                } else {
+                    result.card2.displayText
+                }
+                AudioSpeaker.speak(this, "$baseWord, $conjugatedWord")
 
                 lifecycleScope.launch(Dispatchers.IO) {
-                    repository.recordPracticeAttempt(result.card1.verbBase, true, "Memorama Gramatical")
+                    repository.recordPracticeAttempt(result.card1.verbBase, true, "Memorama gramatical")
                 }
 
                 updateBadgesUI()
                 Snackbar.make(
                     binding.root,
-                    getString(R.string.memory_match_success_format, "${result.card1.verbBase.uppercase()} · ${result.card2.displayText}"),
+                    getString(R.string.memory_match_success_format, "${baseWord.uppercase()} · $conjugatedWord"),
                     Snackbar.LENGTH_SHORT
                 ).show()
 
@@ -153,7 +211,10 @@ class GrammarMemoryActivity : AppCompatActivity() {
                 }
             }
             is MemoryFlipResult.NoMatch -> {
+                missedBases.add(result.card1.verbBase.lowercase())
+                missedBases.add(result.card2.verbBase.lowercase())
                 isProcessingFlip = true
+                adapter.isInteractionLocked = true
                 adapter.notifyItemChanged(position)
                 updateBadgesUI()
 
@@ -166,6 +227,7 @@ class GrammarMemoryActivity : AppCompatActivity() {
                     if (idx1 >= 0) adapter.notifyItemChanged(idx1)
                     if (idx2 >= 0) adapter.notifyItemChanged(idx2)
                     isProcessingFlip = false
+                    adapter.isInteractionLocked = false
                 }, 800)
             }
         }
@@ -179,18 +241,39 @@ class GrammarMemoryActivity : AppCompatActivity() {
 
     private fun showVictoryDialog() {
         val engine = gameEngine ?: return
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.memory_victory_title)
-            .setMessage(getString(R.string.memory_victory_desc, engine.maxStreak) + "\n" + getString(R.string.memory_score_earned))
-            .setPositiveButton(R.string.memory_btn_next) { dialog, _ ->
-                dialog.dismiss()
-                loadNewMemoryGame()
-            }
-            .setNegativeButton(R.string.memory_btn_finish) { dialog, _ ->
-                dialog.dismiss()
-                finish()
-            }
-            .setCancelable(false)
-            .show()
+        val elapsedSec = maxOf(1, ((System.currentTimeMillis() - sessionStartTimeMs) / 1000).toInt())
+        val uniqueBases = engine.cards.map { it.verbBase.lowercase() }.distinct()
+        val results = ArrayList<TriadVerbResult>()
+
+        for (base in uniqueBases) {
+            val verb = sessionVerbsMap[base] ?: Verb(
+                base = base,
+                thirdPerson = base,
+                past = base,
+                pastParticiple = base,
+                gerund = base
+            )
+            val isClean = !missedBases.contains(base)
+            results.add(TriadVerbResult(verb = verb, isCorrect = isClean))
+        }
+
+        val correctCount = results.count { it.isCorrect }
+        val comboBonus = engine.maxStreak * 5
+        val totalExp = (engine.pairsTotal * 15) + comboBonus
+
+        QuickTriadSummaryActivity.launch(
+            activity = this,
+            gameTitle = getString(R.string.mod_memory_title),
+            retryClassName = GrammarMemoryActivity::class.java.name,
+            retryLevel = currentLevel,
+            retryErrorMode = isErrorMode,
+            exp = totalExp,
+            correct = correctCount,
+            total = results.size.coerceAtLeast(1),
+            maxStreak = engine.maxStreak,
+            timeSeconds = elapsedSec,
+            comboBonus = comboBonus,
+            results = results
+        )
     }
 }

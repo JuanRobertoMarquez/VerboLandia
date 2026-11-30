@@ -18,8 +18,9 @@ import com.example.verbolandia.crossword.CrosswordGridView
 import com.example.verbolandia.crossword.CrosswordWord
 import com.example.verbolandia.data.VerbRepository
 import com.example.verbolandia.databinding.ActivityCrosswordBinding
+import com.example.verbolandia.model.TriadVerbResult
+import com.example.verbolandia.model.Verb
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -29,16 +30,24 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
 
     companion object {
         const val EXTRA_LEVEL = "extra_level"
+        const val EXTRA_ERROR_MODE = "extra_error_mode"
     }
 
     private lateinit var binding: ActivityCrosswordBinding
     private lateinit var repository: VerbRepository
 
     private var currentLevel: String = "ALL"
+    private var isErrorMode: Boolean = false
     private var board: CrosswordBoard? = null
     private var activeWord: CrosswordWord? = null
     private var cursorRow: Int = -1
     private var cursorCol: Int = -1
+    private var sessionStartTimeMs: Long = 0L
+    private val sessionVerbsMap = mutableMapOf<String, Verb>()
+    private val hintedBases = mutableSetOf<String>()
+    private val flawedWordNumbers = mutableSetOf<Int>()
+    private var currentStreak = 0
+    private var maxStreakCount = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +63,7 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
 
         repository = VerbRepository.getInstance(applicationContext)
         currentLevel = intent.getStringExtra(EXTRA_LEVEL) ?: "ALL"
+        isErrorMode = intent.getBooleanExtra(EXTRA_ERROR_MODE, false)
 
         setupUI()
         setupKeyboard()
@@ -63,7 +73,15 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
     private fun setupUI() {
         binding.btnBack.setOnClickListener { finish() }
 
-        binding.tvCrosswordSubtitle.text = getString(R.string.crossword_subtitle_format, currentLevel)
+        val levelDisplay = when {
+            isErrorMode -> getString(R.string.mode_error_review_subtitle)
+            currentLevel.equals("RANDOM", ignoreCase = true) -> getString(R.string.level_label_random)
+            currentLevel.equals("BASIC", ignoreCase = true) -> getString(R.string.level_label_basic)
+            currentLevel.equals("INTERMEDIATE", ignoreCase = true) -> getString(R.string.level_label_inter)
+            currentLevel.equals("ADVANCED", ignoreCase = true) -> getString(R.string.level_label_adv)
+            else -> getString(R.string.crossword_subtitle_format, currentLevel)
+        }
+        binding.tvCrosswordSubtitle.text = levelDisplay
 
         binding.crosswordGrid.listener = this
 
@@ -75,6 +93,12 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
     }
 
     private fun loadNewCrossword() {
+        sessionStartTimeMs = System.currentTimeMillis()
+        hintedBases.clear()
+        flawedWordNumbers.clear()
+        currentStreak = 0
+        maxStreakCount = 0
+        binding.tvCrosswordStreak.text = getString(R.string.triad_streak_format, currentStreak)
         lifecycleScope.launch {
             val candidates = withContext(Dispatchers.IO) {
                 fetchCrosswordCandidates(currentLevel)
@@ -82,11 +106,21 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
 
             if (candidates.isEmpty()) {
                 Snackbar.make(binding.root, R.string.snackbar_no_weak_verbs, Snackbar.LENGTH_SHORT).show()
+                if (isErrorMode) finish()
                 return@launch
             }
 
+            val targetWords = if (isErrorMode) {
+                candidates.size.coerceIn(1, 8)
+            } else {
+                if (candidates.size >= 8) 8 else candidates.size.coerceAtLeast(1)
+            }
             val newBoard = withContext(Dispatchers.Default) {
-                CrosswordGenerator.generate(candidates, targetCount = 4, gridSize = 8)
+                CrosswordGenerator.generate(
+                    candidates,
+                    targetCount = targetWords,
+                    gridSize = CrosswordGenerator.DEFAULT_GRID_SIZE
+                )
             }
 
             board = newBoard
@@ -103,16 +137,26 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
     }
 
     private suspend fun fetchCrosswordCandidates(level: String): List<CrosswordClueCandidate> {
-        val allVerbs = repository.getCatalogVerbs(category = "ALL", level = level)
-        val selectedVerbs = allVerbs.filter { it.isIrregular || it.isCommon }.shuffled().take(15)
+        val pool = if (isErrorMode) {
+            repository.getErrorVerbs()
+        } else {
+            val allVerbs = repository.getCatalogVerbs(category = "ALL", level = level)
+            if (level.equals("ALL", ignoreCase = true)) {
+                allVerbs.filter { it.isIrregular || it.isCommon }
+            } else {
+                allVerbs
+            }
+        }
+        val selectedVerbs = pool.shuffled().take(40)
 
         val candidates = mutableListOf<CrosswordClueCandidate>()
 
         for (verb in selectedVerbs) {
+            sessionVerbsMap[verb.base.lowercase()] = verb
             val tenses = repository.getTensesForVerb(verb.id)
 
-            // 1. Past Simple candidate
-            if (verb.past.length in 3..6 && verb.past.all { it.isLetter() }) {
+            // 1. Past Simple candidate (up to 12 letters for 14x14 grid)
+            if (verb.past.length in 3..12 && verb.past.all { it.isLetter() }) {
                 val pastTense = tenses.find { it.tenseCode == "PAST_SIMPLE" }
                 val sentence = pastTense?.affirmativeEn ?: "Yesterday they ${verb.past} carefully."
                 val blankSentence = sentence.replace(Regex("(?i)\\b${Regex.escape(verb.past)}\\b"), "_______")
@@ -135,8 +179,8 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
                 )
             }
 
-            // 2. Past Participle candidate
-            if (verb.pastParticiple.length in 3..6 && verb.pastParticiple.all { it.isLetter() } &&
+            // 2. Past Participle candidate (up to 12 letters for 14x14 grid)
+            if (verb.pastParticiple.length in 3..12 && verb.pastParticiple.all { it.isLetter() } &&
                 verb.pastParticiple.uppercase() != verb.past.uppercase()) {
                 val partTense = tenses.find { it.tenseCode == "PRESENT_PERFECT" }
                     ?: tenses.find { it.tenseCode == "PAST_PERFECT" }
@@ -319,27 +363,41 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
         val word = activeWord ?: return
         val cell = b.getCell(cursorRow, cursorCol) ?: return
 
-        cell.enteredChar = letter.uppercaseChar()
+        // Do not overwrite confirmed/locked cells
+        if (cell.isLocked) {
+            advanceCursor(word)
+            return
+        }
+
+        val typed = letter.uppercaseChar()
+        cell.enteredChar = typed
+        if (!cell.isCorrect) {
+            flawedWordNumbers.add(word.number)
+            currentStreak = 0
+            binding.tvCrosswordStreak.text = getString(R.string.triad_streak_format, currentStreak)
+        }
         binding.crosswordGrid.invalidate()
 
-        // Advance cursor to next cell in current word
+        // Advance cursor to next unlocked cell in current word
         advanceCursor(word)
 
-        // Check if word is now solved
+        // Check if word (or any intersecting word) is now solved
         checkWordSolved(word)
+        b.words.filter { !it.isSolved && b.isWordSolved(it) }.forEach { checkWordSolved(it) }
     }
 
     private fun advanceCursor(word: CrosswordWord) {
         val b = board ?: return
         val isVert = word.isVertical
 
-        // Find step of current cursor
-        val step = if (isVert) cursorRow - word.startRow else cursorCol - word.startCol
-        if (step in 0 until word.length - 1) {
-            val nextR = word.startRow + if (isVert) step + 1 else 0
-            val nextC = word.startCol + if (isVert) 0 else step + 1
-            if (b.getCell(nextR, nextC) != null) {
+        val currentStep = if (isVert) cursorRow - word.startRow else cursorCol - word.startCol
+        for (nextStep in (currentStep + 1) until word.length) {
+            val nextR = word.startRow + if (isVert) nextStep else 0
+            val nextC = word.startCol + if (isVert) 0 else nextStep
+            val nextCell = b.getCell(nextR, nextC)
+            if (nextCell != null && !nextCell.isLocked) {
                 setCursor(nextR, nextC)
+                return
             }
         }
     }
@@ -349,21 +407,22 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
         val word = activeWord ?: return
         val cell = b.getCell(cursorRow, cursorCol) ?: return
 
-        if (cell.isFilled) {
+        if (cell.isFilled && !cell.isLocked) {
             cell.enteredChar = ' '
             binding.crosswordGrid.invalidate()
         } else {
-            // Move cursor backward and clear
+            // Move cursor backward to previous unlocked cell and clear
             val isVert = word.isVertical
-            val step = if (isVert) cursorRow - word.startRow else cursorCol - word.startCol
-            if (step > 0) {
-                val prevR = word.startRow + if (isVert) step - 1 else 0
-                val prevC = word.startCol + if (isVert) 0 else step - 1
+            val currentStep = if (isVert) cursorRow - word.startRow else cursorCol - word.startCol
+            for (prevStep in (currentStep - 1) downTo 0) {
+                val prevR = word.startRow + if (isVert) prevStep else 0
+                val prevC = word.startCol + if (isVert) 0 else prevStep
                 val prevCell = b.getCell(prevR, prevC)
-                if (prevCell != null) {
+                if (prevCell != null && !prevCell.isLocked) {
                     prevCell.enteredChar = ' '
                     setCursor(prevR, prevC)
                     binding.crosswordGrid.invalidate()
+                    return
                 }
             }
         }
@@ -377,7 +436,11 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
             val r = word.startRow + if (word.isVertical) step else 0
             val c = word.startCol + if (word.isVertical) 0 else step
             val cell = b.getCell(r, c)
-            if (cell != null && !cell.isCorrect) {
+            if (cell != null && !cell.isCorrect && !cell.isLocked) {
+                hintedBases.add(word.verbBase.lowercase())
+                flawedWordNumbers.add(word.number)
+                currentStreak = 0
+                binding.tvCrosswordStreak.text = getString(R.string.triad_streak_format, currentStreak)
                 cell.enteredChar = cell.expectedChar
                 setCursor(r, c)
                 binding.crosswordGrid.invalidate()
@@ -393,15 +456,26 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
         val b = board ?: return
         if (!word.isSolved && b.isWordSolved(word)) {
             word.isSolved = true
+            b.lockWordCells(word)
             com.example.verbolandia.util.AudioSpeaker.speak(this, word.word)
 
+            val isClean = !flawedWordNumbers.contains(word.number) && !hintedBases.contains(word.verbBase.lowercase())
+            if (isClean) {
+                currentStreak++
+                if (currentStreak > maxStreakCount) maxStreakCount = currentStreak
+            } else {
+                currentStreak = 0
+            }
+            binding.tvCrosswordStreak.text = getString(R.string.triad_streak_format, currentStreak)
+
             lifecycleScope.launch(Dispatchers.IO) {
-                repository.recordPracticeAttempt(word.verbBase, true, "Crucigrama Gramatical")
+                repository.recordPracticeAttempt(word.verbBase, isClean, "Crucigrama gramatical")
             }
 
             Snackbar.make(binding.root, getString(R.string.crossword_word_solved_format, word.word), Snackbar.LENGTH_SHORT).show()
             updateChipsUI()
             updateSolvedCounter()
+            binding.crosswordGrid.invalidate()
 
             // Check if entire board is solved
             if (b.isFullySolved()) {
@@ -419,22 +493,46 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
     private fun updateSolvedCounter() {
         val b = board ?: return
         val solved = b.words.count { it.isSolved }
-        binding.tvSolvedCounter.text = getString(R.string.goal_status_format, solved, b.words.size)
+        binding.tvSolvedCounter.text = getString(R.string.minigame_counter_compact_format, solved, b.words.size)
     }
 
     private fun showVictoryDialog() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.crossword_victory_title)
-            .setMessage(getString(R.string.crossword_victory_desc) + "\n" + getString(R.string.crossword_score_earned))
-            .setPositiveButton(R.string.crossword_btn_next) { dialog, _ ->
-                dialog.dismiss()
-                loadNewCrossword()
-            }
-            .setNegativeButton(R.string.crossword_btn_finish) { dialog, _ ->
-                dialog.dismiss()
-                finish()
-            }
-            .setCancelable(false)
-            .show()
+        val b = board ?: return
+        val elapsedSec = maxOf(1, ((System.currentTimeMillis() - sessionStartTimeMs) / 1000).toInt())
+        var streak = 0
+        var maxStreak = 0
+        val results = ArrayList<TriadVerbResult>()
+
+        for (w in b.words) {
+            val isClean = !flawedWordNumbers.contains(w.number) && !hintedBases.contains(w.verbBase.lowercase())
+            val verb = sessionVerbsMap[w.verbBase.lowercase()] ?: Verb(
+                base = w.verbBase,
+                thirdPerson = w.verbBase,
+                past = w.word.lowercase(),
+                pastParticiple = w.word.lowercase(),
+                gerund = w.verbBase
+            )
+            results.add(TriadVerbResult(verb = verb, isCorrect = isClean))
+        }
+
+        val correctCount = results.count { it.isCorrect }
+        val finalMaxStreak = maxOf(maxStreakCount, streak)
+        val comboBonus = finalMaxStreak * 5
+        val totalExp = (correctCount * 15) + comboBonus
+
+        QuickTriadSummaryActivity.launch(
+            activity = this,
+            gameTitle = getString(R.string.mod_crossword_title),
+            retryClassName = CrosswordActivity::class.java.name,
+            retryLevel = currentLevel,
+            retryErrorMode = isErrorMode,
+            exp = totalExp,
+            correct = correctCount,
+            total = results.size.coerceAtLeast(1),
+            maxStreak = finalMaxStreak,
+            timeSeconds = elapsedSec,
+            comboBonus = comboBonus,
+            results = results
+        )
     }
 }
