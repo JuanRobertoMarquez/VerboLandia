@@ -240,11 +240,12 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
     private fun updateChipsUI() {
         val b = board ?: return
         val primaryColor = ContextCompat.getColor(this, R.color.primary)
+        val onPrimaryColor = ContextCompat.getColor(this, R.color.on_primary)
         val successColor = ContextCompat.getColor(this, R.color.success)
+        val onSuccessColor = ContextCompat.getColor(this, R.color.on_success)
         val surfaceColor = ContextCompat.getColor(this, R.color.surface_container_low)
         val outlineColor = ContextCompat.getColor(this, R.color.outline_variant)
         val onSurfaceColor = ContextCompat.getColor(this, R.color.on_surface)
-        val whiteColor = ContextCompat.getColor(this, R.color.white)
 
         for (i in 0 until binding.layoutWordChips.childCount) {
             val chip = binding.layoutWordChips.getChildAt(i) as? MaterialButton ?: continue
@@ -256,14 +257,14 @@ class CrosswordActivity : AppCompatActivity(), CrosswordGridView.OnCellClickList
             when {
                 word.isSolved -> {
                     chip.backgroundTintList = ColorStateList.valueOf(successColor)
-                    chip.setTextColor(whiteColor)
+                    chip.setTextColor(onSuccessColor)
                     chip.strokeColor = ColorStateList.valueOf(successColor)
                     chip.setIconResource(R.drawable.ic_check)
-                    chip.iconTint = ColorStateList.valueOf(whiteColor)
+                    chip.iconTint = ColorStateList.valueOf(onSuccessColor)
                 }
                 isSelected -> {
                     chip.backgroundTintList = ColorStateList.valueOf(primaryColor)
-                    chip.setTextColor(whiteColor)
+                    chip.setTextColor(onPrimaryColor)
                     chip.strokeColor = ColorStateList.valueOf(primaryColor)
                     chip.icon = null
                 }

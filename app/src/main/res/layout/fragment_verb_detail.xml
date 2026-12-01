@@ -227,7 +227,7 @@
                         android:paddingHorizontal="6dp"
                         android:paddingVertical="1dp"
                         android:text="@string/tense_pasado"
-                        android:textColor="@color/white"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="@dimen/text_label_sm"
                         android:textStyle="bold" />
 
@@ -269,7 +269,7 @@
                         android:paddingHorizontal="6dp"
                         android:paddingVertical="1dp"
                         android:text="@string/tense_participio"
-                        android:textColor="@color/white"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="@dimen/text_label_sm"
                         android:textStyle="bold" />
 

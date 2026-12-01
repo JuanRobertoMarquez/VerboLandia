@@ -178,7 +178,7 @@ class PracticeFragment : Fragment() {
     private fun updateLevelPillsUI() {
         val primaryColor = ContextCompat.getColor(requireContext(), R.color.primary)
         val mutedColor = ContextCompat.getColor(requireContext(), R.color.on_surface_variant)
-        val whiteColor = ContextCompat.getColor(requireContext(), R.color.white)
+        val onPrimaryColor = ContextCompat.getColor(requireContext(), R.color.on_primary)
         val surfaceColor = ContextCompat.getColor(requireContext(), R.color.surface_container_low)
         val outlineColor = ContextCompat.getColor(requireContext(), R.color.outline_variant)
 
@@ -187,11 +187,11 @@ class PracticeFragment : Fragment() {
         val isInter = selectedLevelMode == "INTERMEDIATE"
         val isAdv = selectedLevelMode == "ADVANCED"
 
-        styleLevelButton(binding.btnLevelRandom, isRandom, primaryColor, surfaceColor, whiteColor, mutedColor, outlineColor)
-        styleLevelButton(binding.btnLevelBasic, isBasic, primaryColor, surfaceColor, whiteColor, mutedColor, outlineColor)
-        styleLevelButton(binding.btnLevelInter, isInter, primaryColor, surfaceColor, whiteColor, mutedColor, outlineColor)
-        styleLevelButton(binding.btnLevelAdv, isAdv, primaryColor, surfaceColor, whiteColor, mutedColor, outlineColor)
-        binding.btnLevelRandom.iconTint = ColorStateList.valueOf(if (isRandom) whiteColor else mutedColor)
+        styleLevelButton(binding.btnLevelRandom, isRandom, primaryColor, surfaceColor, onPrimaryColor, mutedColor, outlineColor)
+        styleLevelButton(binding.btnLevelBasic, isBasic, primaryColor, surfaceColor, onPrimaryColor, mutedColor, outlineColor)
+        styleLevelButton(binding.btnLevelInter, isInter, primaryColor, surfaceColor, onPrimaryColor, mutedColor, outlineColor)
+        styleLevelButton(binding.btnLevelAdv, isAdv, primaryColor, surfaceColor, onPrimaryColor, mutedColor, outlineColor)
+        binding.btnLevelRandom.iconTint = ColorStateList.valueOf(if (isRandom) onPrimaryColor else mutedColor)
     }
 
     private fun styleLevelButton(

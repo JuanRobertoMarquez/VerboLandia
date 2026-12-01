@@ -249,19 +249,19 @@ class WordSearchActivity : AppCompatActivity(), WordSearchCanvasView.OnWordSearc
     private fun updateChipsUI() {
         val b = board ?: return
         val successColor = ContextCompat.getColor(this, R.color.success)
+        val onSuccessColor = ContextCompat.getColor(this, R.color.on_success)
         val surfaceColor = ContextCompat.getColor(this, R.color.surface_container_low)
         val outlineColor = ContextCompat.getColor(this, R.color.outline_variant)
         val onSurfaceColor = ContextCompat.getColor(this, R.color.on_surface)
-        val whiteColor = ContextCompat.getColor(this, R.color.white)
 
         targetChipButtons.forEachIndexed { i, chip ->
             val word = b.targetWords.getOrNull(i) ?: return@forEachIndexed
             if (word.isFound) {
                 chip.backgroundTintList = ColorStateList.valueOf(successColor)
-                chip.setTextColor(whiteColor)
+                chip.setTextColor(onSuccessColor)
                 chip.strokeColor = ColorStateList.valueOf(successColor)
                 chip.setIconResource(R.drawable.ic_check)
-                chip.iconTint = ColorStateList.valueOf(whiteColor)
+                chip.iconTint = ColorStateList.valueOf(onSuccessColor)
             } else {
                 chip.backgroundTintList = ColorStateList.valueOf(surfaceColor)
                 chip.setTextColor(onSurfaceColor)

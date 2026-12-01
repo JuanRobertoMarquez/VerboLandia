@@ -206,7 +206,7 @@ class VerbBilliardsActivity : AppCompatActivity() {
 
             currentTense = pickRandomTense()
 
-            val darkBg = ContextCompat.getColor(this, R.color.inverse_surface)
+            val darkBg = ContextCompat.getColor(this, R.color.billiard_card_bg)
             binding.cardPocketTopLeft.setCardBackgroundColor(darkBg)
             binding.cardPocketTopRight.setCardBackgroundColor(darkBg)
             binding.cardPocketBottomLeft.setCardBackgroundColor(darkBg)
@@ -360,11 +360,12 @@ class VerbBilliardsActivity : AppCompatActivity() {
                     ContextCompat.getColor(this, R.color.primary)
                 )
 
+                val okColor = ContextCompat.getColor(this, R.color.success)
                 binding.ivFeedbackIcon.setImageResource(R.drawable.ic_check)
-                binding.ivFeedbackIcon.setColorFilter(Color.parseColor("#22C55E"))
+                binding.ivFeedbackIcon.setColorFilter(okColor)
                 binding.tvFeedbackTitle.text = getString(R.string.billiards_feedback_correct)
-                binding.tvFeedbackTitle.setTextColor(Color.parseColor("#22C55E"))
-                binding.cardFeedbackOverlay.setStrokeColor(Color.parseColor("#22C55E"))
+                binding.tvFeedbackTitle.setTextColor(okColor)
+                binding.cardFeedbackOverlay.setStrokeColor(okColor)
                 binding.tvFeedbackBody.text = getString(R.string.phonetic_transition_format, targetVerb.base.uppercase(), correctAnswer)
             } else {
                 streakCount = 0
@@ -373,11 +374,12 @@ class VerbBilliardsActivity : AppCompatActivity() {
                     ContextCompat.getColor(this, R.color.error)
                 )
 
+                val errColor = ContextCompat.getColor(this, R.color.error)
                 binding.ivFeedbackIcon.setImageResource(R.drawable.ic_warning)
-                binding.ivFeedbackIcon.setColorFilter(Color.parseColor("#EF4444"))
+                binding.ivFeedbackIcon.setColorFilter(errColor)
                 binding.tvFeedbackTitle.text = getString(R.string.billiards_feedback_incorrect)
-                binding.tvFeedbackTitle.setTextColor(Color.parseColor("#EF4444"))
-                binding.cardFeedbackOverlay.setStrokeColor(Color.parseColor("#EF4444"))
+                binding.tvFeedbackTitle.setTextColor(errColor)
+                binding.cardFeedbackOverlay.setStrokeColor(errColor)
                 binding.tvFeedbackBody.text = getString(R.string.triad_summary_verb_subtitle_format, correctAnswer, selectedText)
             }
 

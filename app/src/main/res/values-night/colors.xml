@@ -1,13 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Lighter Slate-Blue Swiss Grid Dark Palette -->
+    <color name="primary">#5EB8FF</color>
+    <color name="primary_accent">#38BDF8</color>
+    <color name="accent_gold">#FBBF24</color>
+    <color name="on_primary">#072138</color>
+    <color name="primary_container">#1E4E79</color>
+    <color name="on_primary_container">#E0F2FE</color>
+    <color name="inverse_primary">#006194</color>
+
+    <!-- Secondary Colors -->
+    <color name="secondary">#7DD3FC</color>
+    <color name="secondary_accent">#38BDF8</color>
+    <color name="on_secondary">#08283B</color>
+    <color name="secondary_container">#384C69</color>
+    <color name="on_secondary_container">#EAF2FF</color>
+
+    <!-- Tertiary Colors -->
+    <color name="tertiary">#CBD5E1</color>
+    <color name="tertiary_dark">#162030</color>
+    <color name="on_tertiary">#1E293B</color>
+    <color name="tertiary_container">#42556F</color>
+    <color name="on_tertiary_container">#F1F5F9</color>
+
+    <!-- Lighter Slate Surfaces & Containers (Easy on the eyes, clear hierarchy) -->
+    <color name="surface">#1E293B</color>
+    <color name="surface_dim">#182232</color>
+    <color name="surface_bright">#2E3F59</color>
+    <color name="surface_container_lowest">#263449</color>
+    <color name="surface_container_low">#2B3B52</color>
+    <color name="surface_container">#31435D</color>
+    <color name="surface_container_high">#384C69</color>
+    <color name="surface_container_highest">#415878</color>
+    <color name="surface_variant">#415878</color>
+    <color name="background">#1E293B</color>
+    <color name="on_background">#F1F5F9</color>
+
+    <!-- Text & Contrast Tones -->
+    <color name="on_surface">#F1F5F9</color>
+    <color name="on_surface_variant">#C5D3E6</color>
+    <color name="inverse_surface">#E2E8F0</color>
+    <color name="inverse_on_surface">#1E293B</color>
+
+    <!-- Crisp Swiss Grid Outlines & Status States -->
+    <color name="outline">#8DA4C4</color>
+    <color name="outline_variant">#4F6788</color>
+    <color name="error">#F87171</color>
+    <color name="on_error">#450A0A</color>
+    <color name="error_container">#4C222B</color>
+    <color name="on_error_container">#FFE4E6</color>
+    <color name="success">#34D399</color>
+    <color name="on_success">#052E1C</color>
+
+    <!-- Fixed & Navigation Tokens -->
+    <color name="primary_fixed">#35557A</color>
+    <color name="nav_active_indicator">#35557A</color>
+    <color name="nav_active_indicator_dark">#35557A</color>
+    <color name="primary_fixed_dim">#5EB8FF</color>
+    <color name="on_primary_fixed">#EAF2FF</color>
+    <color name="on_primary_fixed_variant">#BAE6FD</color>
+
+    <color name="secondary_fixed">#334E6E</color>
+    <color name="secondary_fixed_dim">#7DD3FC</color>
+    <color name="on_secondary_fixed">#EAF2FF</color>
+    <color name="on_secondary_fixed_variant">#BAE6FD</color>
+
+    <color name="tertiary_fixed">#3E506B</color>
+    <color name="tertiary_fixed_dim">#CBD5E1</color>
+    <color name="on_tertiary_fixed">#F1F5F9</color>
+    <color name="on_tertiary_fixed_variant">#CBD5E1</color>
+
+    <!-- Atmospheric Canvas & Verb of the Day Dark Tokens -->
+    <color name="sky_tint_base">#24354D</color>
+    <color name="sky_tint_elevated">#293F5C</color>
+    <color name="sky_border_glow">#4E77AD</color>
+    <color name="surface_pure">#263449</color>
+    <color name="border_subdued">#4F6788</color>
+    <color name="text_muted">#B8C7DC</color>
+
     <!-- App Widget Dynamic Colors (Dark) -->
-    <color name="widget_bg_surface">#0F172A</color>
-    <color name="widget_bg_card">#1E293B</color>
-    <color name="widget_bg_pill">#334155</color>
-    <color name="widget_border">#475569</color>
-    <color name="widget_text_primary">#F8FAFC</color>
-    <color name="widget_text_secondary">#94A3B8</color>
-    <color name="widget_accent">#0284C7</color>
-    <color name="widget_accent_text">#FFFFFF</color>
-    <color name="widget_progress_bg">#334155</color>
+    <color name="widget_bg_surface">#1E293B</color>
+    <color name="widget_bg_card">#27364D</color>
+    <color name="widget_bg_pill">#324560</color>
+    <color name="widget_border">#4B6385</color>
+    <color name="widget_text_primary">#F1F5F9</color>
+    <color name="widget_text_secondary">#C5D3E6</color>
+    <color name="widget_accent">#5EB8FF</color>
+    <color name="widget_accent_text">#072138</color>
+    <color name="widget_progress_bg">#3D5373</color>
 </resources>

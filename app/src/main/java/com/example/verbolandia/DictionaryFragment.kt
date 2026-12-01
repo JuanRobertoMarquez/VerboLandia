@@ -426,7 +426,7 @@ class DictionaryFragment : Fragment() {
 
         if (totalPages <= 1) return
 
-        val whiteColor = ContextCompat.getColor(requireContext(), R.color.white)
+        val onPrimaryColor = ContextCompat.getColor(requireContext(), R.color.on_primary)
         val mutedText = ContextCompat.getColor(requireContext(), R.color.on_surface_variant)
 
         for (i in 1..totalPages) {
@@ -435,7 +435,7 @@ class DictionaryFragment : Fragment() {
                 textSize = 14f
                 textAlignment = View.TEXT_ALIGNMENT_CENTER
                 val isCurrent = i == currentPage
-                setTextColor(if (isCurrent) whiteColor else mutedText)
+                setTextColor(if (isCurrent) onPrimaryColor else mutedText)
                 setBackgroundResource(if (isCurrent) R.drawable.bg_page_number_active else R.drawable.bg_page_number_normal)
                 setPadding(32, 14, 32, 14)
                 val params = ViewGroup.MarginLayoutParams(

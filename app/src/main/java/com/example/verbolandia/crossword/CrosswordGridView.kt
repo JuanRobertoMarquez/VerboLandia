@@ -36,9 +36,9 @@ class CrosswordGridView @JvmOverloads constructor(
     private val colorSuccess = ContextCompat.getColor(context, R.color.success)
 
     // Highlight Tints
-    private val colorWordHighlight = (colorPrimary and 0x00FFFFFF) or 0x26000000 // 15% opacity primary
-    private val colorSolvedHighlight = (colorSuccess and 0x00FFFFFF) or 0x22000000 // 13% opacity success
-    private val colorInactiveCell = (colorOutlineVariant and 0x00FFFFFF) or 0x1A000000 // subtle
+    private val colorWordHighlight = (colorPrimary and 0x00FFFFFF) or 0x33000000 // 20% opacity primary
+    private val colorSolvedHighlight = (colorSuccess and 0x00FFFFFF) or 0x2E000000 // 18% opacity success
+    private val colorInactiveCell = (colorOutlineVariant and 0x00FFFFFF) or 0x22000000 // subtle
 
     // Paints
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -133,13 +133,13 @@ class CrosswordGridView @JvmOverloads constructor(
                     } ?: false
                     val isSolvedCell = b.words.any { w -> w.isSolved && cell.wordNumbers.contains(w.number) }
 
-                    // Determine fill color
-                    fillPaint.color = when {
-                        isSolvedCell -> colorSolvedHighlight
-                        isInActiveWord -> colorWordHighlight
-                        else -> colorSurfaceLowest
-                    }
+                    // Base elevated fill + optional highlight tint
+                    fillPaint.color = colorSurfaceLowest
                     canvas.drawRoundRect(cellRect, cornerRadius, cornerRadius, fillPaint)
+                    if (isSolvedCell || isInActiveWord) {
+                        fillPaint.color = if (isSolvedCell) colorSolvedHighlight else colorWordHighlight
+                        canvas.drawRoundRect(cellRect, cornerRadius, cornerRadius, fillPaint)
+                    }
 
                     // Determine border stroke
                     if (isCursor) {

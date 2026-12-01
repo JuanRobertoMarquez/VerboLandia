@@ -546,6 +546,15 @@ class QuickTriadActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         selectedCard.strokeColor = ContextCompat.getColor(this, R.color.error)
         selectedCard.setCardBackgroundColor(ContextCompat.getColor(this, R.color.error_container))
+        val optionPairs = listOf(
+            binding.cardOpt1 to binding.tvOpt1,
+            binding.cardOpt2 to binding.tvOpt2,
+            binding.cardOpt3 to binding.tvOpt3,
+            binding.cardOpt4 to binding.tvOpt4
+        )
+        optionPairs.firstOrNull { it.first == selectedCard }?.second?.setTextColor(
+            ContextCompat.getColor(this, R.color.on_error_container)
+        )
         val shake = AnimationUtils.loadAnimation(this, android.R.anim.fade_in)
         selectedCard.startAnimation(shake)
         highlightCorrectCard(expectedAnswer)

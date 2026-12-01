@@ -1,50 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme (Dark Mode) -->
+    <!-- Base application theme (Lighter Slate-Blue Dark Mode) -->
     <style name="Theme.Verbolandia" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Brand & Accent Colors -->
-        <item name="colorPrimary">#93CCFF</item>
-        <item name="colorOnPrimary">#003353</item>
-        <item name="colorPrimaryContainer">#004B73</item>
-        <item name="colorOnPrimaryContainer">#CCE5FF</item>
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorPrimaryContainer">@color/primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/on_primary_container</item>
 
-        <item name="colorSecondary">#7BD0FF</item>
-        <item name="colorOnSecondary">#00354A</item>
-        <item name="colorSecondaryContainer">#004D6A</item>
-        <item name="colorOnSecondaryContainer">#C4E7FF</item>
+        <item name="colorSecondary">@color/secondary</item>
+        <item name="colorOnSecondary">@color/on_secondary</item>
+        <item name="colorSecondaryContainer">@color/secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/on_secondary_container</item>
 
-        <item name="colorTertiary">#BEC6E0</item>
-        <item name="colorOnTertiary">#262E43</item>
-        <item name="colorTertiaryContainer">#3F465C</item>
-        <item name="colorOnTertiaryContainer">#DAE2FD</item>
+        <item name="colorTertiary">@color/tertiary</item>
+        <item name="colorOnTertiary">@color/on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/on_tertiary_container</item>
 
-        <!-- Material 3 Surfaces & Containers (Dark) -->
-        <item name="colorSurface">#0B1C30</item>
-        <item name="colorSurfaceContainerLowest">#0F2238</item>
-        <item name="colorSurfaceContainerLow">#132438</item>
-        <item name="colorSurfaceContainer">#182A40</item>
-        <item name="colorSurfaceContainerHigh">#213145</item>
-        <item name="colorSurfaceContainerHighest">#2C3E56</item>
-        <item name="colorSurfaceVariant">#2C3E56</item>
+        <!-- Material 3 Surfaces & Containers (Lighter Slate Dark) -->
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorSurfaceContainerLowest">@color/surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/surface_container_highest</item>
+        <item name="colorSurfaceVariant">@color/surface_variant</item>
 
-        <item name="colorOnSurface">#EAF1FF</item>
-        <item name="colorOnSurfaceVariant">#BFC7D2</item>
-        <item name="android:colorBackground">#0B1C30</item>
-        <item name="colorOnBackground">#EAF1FF</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="colorOnBackground">@color/on_background</item>
 
         <!-- Outlines & Borders -->
-        <item name="colorOutline">#89929B</item>
-        <item name="colorOutlineVariant">#3F4850</item>
+        <item name="colorOutline">@color/outline</item>
+        <item name="colorOutlineVariant">@color/outline_variant</item>
 
         <!-- Error Tones -->
-        <item name="colorError">#FFB4AB</item>
-        <item name="colorOnError">#690005</item>
-        <item name="colorErrorContainer">#93000A</item>
-        <item name="colorOnErrorContainer">#FFDAD6</item>
+        <item name="colorError">@color/error</item>
+        <item name="colorOnError">@color/on_error</item>
+        <item name="colorErrorContainer">@color/error_container</item>
+        <item name="colorOnErrorContainer">@color/on_error_container</item>
 
         <!-- Edge-to-Edge System Bar Configuration -->
-        <item name="android:statusBarColor">#0B1C30</item>
-        <item name="android:navigationBarColor">#0F2238</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/surface_container_lowest</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
     </style>

@@ -77,7 +77,7 @@ class MemoryCardAdapter(
                 binding.layoutCardFront.setBackgroundResource(R.drawable.bg_memory_card_matched)
                 binding.tvCardWord.setTextColor(successColor)
                 binding.tvCardBadge.backgroundTintList = ColorStateList.valueOf(successColor)
-                binding.tvCardBadge.setTextColor(ContextCompat.getColor(context, R.color.white))
+                binding.tvCardBadge.setTextColor(ContextCompat.getColor(context, R.color.on_success))
             } else {
                 binding.cardRoot.strokeColor = outlineColor
                 binding.layoutCardFront.setBackgroundResource(R.drawable.bg_memory_card_front)

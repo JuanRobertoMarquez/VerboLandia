@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.example.verbolandia.R
 import com.example.verbolandia.databinding.IncludeAppBarBinding
+import com.google.android.material.color.MaterialColors
 
 /**
  * Define el tipo de elemento para el Slot Izquierdo (shrink-0):
@@ -60,6 +61,37 @@ object AppBarHelper {
     ) {
         val context = binding.root.context
 
+        val bgColor = MaterialColors.getColor(
+            context,
+            android.R.attr.colorBackground,
+            ContextCompat.getColor(context, R.color.background)
+        )
+        val primaryColor = MaterialColors.getColor(
+            context,
+            androidx.appcompat.R.attr.colorPrimary,
+            ContextCompat.getColor(context, R.color.primary)
+        )
+        val onPrimaryColor = MaterialColors.getColor(
+            context,
+            com.google.android.material.R.attr.colorOnPrimary,
+            ContextCompat.getColor(context, R.color.on_primary)
+        )
+        val onSurfaceColor = MaterialColors.getColor(
+            context,
+            com.google.android.material.R.attr.colorOnSurface,
+            ContextCompat.getColor(context, R.color.on_surface)
+        )
+        val onSurfaceVariantColor = MaterialColors.getColor(
+            context,
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
+            ContextCompat.getColor(context, R.color.on_surface_variant)
+        )
+        val outlineVariantColor = MaterialColors.getColor(
+            context,
+            com.google.android.material.R.attr.colorOutlineVariant,
+            ContextCompat.getColor(context, R.color.outline_variant)
+        )
+
         // 0. Tema de fondo y divisor
         if (isDarkTheme) {
             binding.root.setBackgroundColor(ContextCompat.getColor(context, R.color.billiard_green_darkest))
@@ -67,10 +99,10 @@ object AppBarHelper {
             binding.tvTitle.setTextColor(ContextCompat.getColor(context, R.color.white))
             binding.bottomDivider.setBackgroundColor(ContextCompat.getColor(context, R.color.billiard_green_divider))
         } else {
-            binding.root.setBackgroundColor(ContextCompat.getColor(context, R.color.background))
-            binding.tvEyebrow.setTextColor(ContextCompat.getColor(context, R.color.primary))
-            binding.tvTitle.setTextColor(ContextCompat.getColor(context, R.color.on_surface))
-            binding.bottomDivider.setBackgroundColor(ContextCompat.getColor(context, R.color.outline_variant))
+            binding.root.setBackgroundColor(bgColor)
+            binding.tvEyebrow.setTextColor(primaryColor)
+            binding.tvTitle.setTextColor(onSurfaceColor)
+            binding.bottomDivider.setBackgroundColor(outlineVariantColor)
         }
 
         // 1. Barra de progreso superior
@@ -88,7 +120,7 @@ object AppBarHelper {
                 binding.slotLeftButton.setImageResource(R.drawable.ic_dictionary)
                 binding.slotLeftButton.setBackgroundResource(android.R.color.transparent)
                 binding.slotLeftButton.setColorFilter(
-                    if (isDarkTheme) Color.WHITE else ContextCompat.getColor(context, R.color.primary)
+                    if (isDarkTheme) Color.WHITE else primaryColor
                 )
                 binding.slotLeftButton.isClickable = false
                 binding.slotLeftButton.setOnClickListener(null)
@@ -98,7 +130,7 @@ object AppBarHelper {
                 binding.slotLeftButton.setImageResource(R.drawable.ic_arrow_back)
                 binding.slotLeftButton.setBackgroundResource(R.drawable.bg_icon_button_soft)
                 binding.slotLeftButton.setColorFilter(
-                    if (isDarkTheme) Color.WHITE else ContextCompat.getColor(context, R.color.on_surface)
+                    if (isDarkTheme) Color.WHITE else onSurfaceColor
                 )
                 binding.slotLeftButton.isClickable = true
                 binding.slotLeftButton.setOnClickListener { left.onClick() }
@@ -108,7 +140,7 @@ object AppBarHelper {
                 binding.slotLeftButton.setImageResource(R.drawable.ic_close)
                 binding.slotLeftButton.setBackgroundResource(R.drawable.bg_icon_button_soft)
                 binding.slotLeftButton.setColorFilter(
-                    if (isDarkTheme) Color.WHITE else ContextCompat.getColor(context, R.color.on_surface)
+                    if (isDarkTheme) Color.WHITE else onSurfaceColor
                 )
                 binding.slotLeftButton.isClickable = true
                 binding.slotLeftButton.setOnClickListener { left.onClick() }
@@ -174,8 +206,8 @@ object AppBarHelper {
                             scaleType = ImageView.ScaleType.FIT_CENTER
                             contentDescription = context.getString(R.string.cd_bookmark)
                             setColorFilter(
-                                if (action.isBookmarked) ContextCompat.getColor(context, R.color.primary)
-                                else ContextCompat.getColor(context, R.color.on_surface_variant)
+                                if (action.isBookmarked) primaryColor
+                                else onSurfaceVariantColor
                             )
                             setOnClickListener { action.onClick() }
                         }
@@ -191,7 +223,7 @@ object AppBarHelper {
                             setPadding(dp8, dp8, dp8, dp8)
                             scaleType = ImageView.ScaleType.FIT_CENTER
                             contentDescription = context.getString(R.string.cd_play_audio)
-                            setColorFilter(ContextCompat.getColor(context, R.color.on_primary))
+                            setColorFilter(onPrimaryColor)
                             setOnClickListener { action.onClick() }
                         }
                         binding.slotRight.addView(audioBtn)
@@ -214,7 +246,7 @@ object AppBarHelper {
                             val iconView = ImageView(context).apply {
                                 layoutParams = LinearLayout.LayoutParams((16 * density).toInt(), (16 * density).toInt())
                                 setImageResource(R.drawable.ic_flash)
-                                setColorFilter(ContextCompat.getColor(context, R.color.primary))
+                                setColorFilter(primaryColor)
                                 contentDescription = null
                             }
                             val textView = TextView(context).apply {
@@ -225,7 +257,7 @@ object AppBarHelper {
                                     marginStart = (4 * density).toInt()
                                 }
                                 text = action.text
-                                setTextColor(ContextCompat.getColor(context, R.color.primary))
+                                setTextColor(primaryColor)
                                 textSize = 12f
                                 typeface = Typeface.DEFAULT_BOLD
                             }
@@ -244,7 +276,7 @@ object AppBarHelper {
                             setPadding(dp8, dp8, dp8, dp8)
                             scaleType = ImageView.ScaleType.FIT_CENTER
                             contentDescription = context.getString(R.string.cd_search)
-                            setColorFilter(ContextCompat.getColor(context, R.color.on_surface_variant))
+                            setColorFilter(onSurfaceVariantColor)
                             setOnClickListener { action.onClick() }
                         }
                         binding.slotRight.addView(searchBtn)
