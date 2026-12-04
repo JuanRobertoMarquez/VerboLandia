@@ -286,6 +286,48 @@ class UserDatabaseHelper private constructor(private val context: Context) :
         return newFav == 1
     }
 
+    fun setFavorite(base: String, isFavorite: Boolean) {
+        val db = writableDatabase
+        val favInt = if (isFavorite) 1 else 0
+        val values = ContentValues().apply {
+            put("base", base)
+            put("favorite", favInt)
+        }
+        db.insertWithOnConflict("verb_stats", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+        db.execSQL("UPDATE verb_stats SET favorite = ? WHERE base = ?", arrayOf(favInt.toString(), base))
+    }
+
+    fun getAllFavorites(): List<String> {
+        val list = mutableListOf<String>()
+        readableDatabase.rawQuery("SELECT base FROM verb_stats WHERE favorite = 1", null).use { cursor ->
+            if (cursor.moveToFirst()) {
+                do {
+                    list.add(cursor.getString(0))
+                } while (cursor.moveToNext())
+            }
+        }
+        return list
+    }
+
+    fun mergeFavorites(favoriteBases: List<String>) {
+        if (favoriteBases.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for (base in favoriteBases) {
+                val values = ContentValues().apply {
+                    put("base", base)
+                    put("favorite", 1)
+                }
+                db.insertWithOnConflict("verb_stats", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+                db.execSQL("UPDATE verb_stats SET favorite = 1 WHERE base = ?", arrayOf(base))
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun recordPracticeAttempt(base: String, isCorrect: Boolean, mode: String, nowMs: Long) {
         val db = writableDatabase
         db.beginTransaction()

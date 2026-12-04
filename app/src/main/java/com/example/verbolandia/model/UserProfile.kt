@@ -14,5 +14,6 @@ data class UserProfile(
     val email: String,
     val masteredCount: Int = 0,
     val totalPracticed: Int = 0,
-    val lastSyncedAt: Long = 0L
+    val lastSyncedAt: Long = 0L,
+    val favorites: List<String> = emptyList()
 ) : Serializable

@@ -1,23 +1,107 @@
 rules_version = '2';
 
-// Reglas de Cloud Firestore para Verbolandia.
-// Cada usuario autenticado solo puede leer y escribir SU propio documento: users/{uid}.
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (matches Firebase Auth uid)
+// Fields:
+//   - uid: string (required on create, immutable, must match userId)
+//   - name: string (optional, 0..200 chars) - display name
+//   - city: string (optional, 0..200 chars) - user city
+//   - country: string (optional, 0..200 chars) - user country
+//   - phone: string (optional, 0..50 chars) - user phone
+//   - email: string (optional, 0..320 chars) - user email
+//   - masteredCount: int (optional, >= 0) - mastered verbs count
+//   - totalPracticed: int (optional, >= 0) - practiced verbs count
+//   - lastSyncedAt: int (optional, >= 0) - epoch millis of last sync
+//   - favorites: list (optional, max 500 items) - favorite verb keys
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
 
-      allow create: if request.auth != null
-                    && request.auth.uid == userId
-                    && request.resource.data.uid == userId;
-
-      allow update: if request.auth != null && request.auth.uid == userId;
-
-      allow delete: if false;
+    function isAuthenticated() {
+      return request.auth != null;
     }
 
-    // Todo lo demás queda bloqueado.
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidNotModified() {
+      return !('uid' in resource.data) ||
+        ('uid' in request.resource.data && request.resource.data.uid == resource.data.uid);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNonNegativeInt(field) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is int &&
+         request.resource.data[field] >= 0);
+    }
+
+    function isValidList(listData, maxSize) {
+      return listData is list && listData.size() <= maxSize;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(userId) {
+      return hasOnlyAllowedFields([
+          'uid', 'name', 'city', 'country', 'phone', 'email',
+          'masteredCount', 'totalPracticed', 'lastSyncedAt', 'favorites'
+        ])
+        && (!('uid' in request.resource.data) || request.resource.data.uid == userId)
+        && isValidOptionalString('name', 0, 200)
+        && isValidOptionalString('city', 0, 200)
+        && isValidOptionalString('country', 0, 200)
+        && isValidOptionalString('phone', 0, 50)
+        && isValidOptionalString('email', 0, 320)
+        && isValidOptionalNonNegativeInt('masteredCount')
+        && isValidOptionalNonNegativeInt('totalPracticed')
+        && isValidOptionalNonNegativeInt('lastSyncedAt')
+        && (!('favorites' in request.resource.data) || isValidList(request.resource.data.favorites, 500));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+                    && 'uid' in request.resource.data
+                    && request.resource.data.uid == userId
+                    && isValidUser(userId);
+
+      allow update: if isOwner(userId)
+                    && uidNotModified()
+                    && isValidUser(userId);
+
+      allow delete: if isOwner(userId);
+    }
+
+    // Todo lo demás queda bloqueado por defecto.
     match /{document=**} {
       allow read, write: if false;
     }

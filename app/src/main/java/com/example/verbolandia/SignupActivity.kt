@@ -64,14 +64,26 @@ class SignupActivity : AppCompatActivity() {
         val repository = AuthProvider.getRepository(this)
         lifecycleScope.launch {
             val result = repository.signup(name, city, country, phone, email, password)
-            setLoading(false)
-            result.onSuccess {
+            if (result.isSuccess) {
+                val verbRepo = com.example.verbolandia.data.VerbRepository.getInstance(this@SignupActivity)
+                val summary = verbRepo.getProgressSummary()
+                val favorites = verbRepo.getAllFavorites()
+                if (favorites.isNotEmpty() || summary.todayCompletedCount > 0) {
+                    repository.syncProgress(
+                        masteredCount = summary.masteredVerbsCount,
+                        totalPracticed = summary.todayCompletedCount,
+                        favorites = favorites
+                    )
+                }
+                setLoading(false)
                 val intent = Intent(this@SignupActivity, ProfileActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
                 }
                 startActivity(intent)
                 finish()
-            }.onFailure { throwable ->
+            } else {
+                setLoading(false)
+                val throwable = result.exceptionOrNull()
                 val messageRes = when ((throwable as? AuthException)?.code) {
                     AuthException.ErrorCode.EMAIL_ALREADY_EXISTS -> {
                         binding.tilEmail.error = getString(R.string.auth_error_email_exists)

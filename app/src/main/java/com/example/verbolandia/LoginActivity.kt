@@ -71,7 +71,10 @@ class LoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val result = repository.login(email, password)
             setLoading(false)
-            result.onSuccess {
+            result.onSuccess { user ->
+                if (user.favorites.isNotEmpty()) {
+                    com.example.verbolandia.data.VerbRepository.getInstance(this@LoginActivity).mergeFavorites(user.favorites)
+                }
                 startActivity(Intent(this@LoginActivity, ProfileActivity::class.java))
                 finish()
             }.onFailure { error ->

@@ -7,9 +7,11 @@ import android.net.NetworkCapabilities
 import com.example.verbolandia.model.UserProfile
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.UserProfileChangeRequest
@@ -89,23 +91,51 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         profile
     }
 
-    override suspend fun syncProgress(masteredCount: Int, totalPracticed: Int): Result<UserProfile> = guard {
+    override suspend fun syncProgress(
+        masteredCount: Int,
+        totalPracticed: Int,
+        favorites: List<String>
+    ): Result<UserProfile> = guard {
         requireInternetConnection()
         val user = auth.currentUser ?: throw AuthException(AuthException.ErrorCode.NOT_AUTHENTICATED, "No active session")
         val now = System.currentTimeMillis()
 
-        userDocument(user.uid).set(
+        // 1. Obtener datos actuales de Firestore para sincronización bidireccional (Pull)
+        val snapshot = userDocument(user.uid).get().awaitOrTimeout()
+        val cloudFavorites = if (snapshot.exists()) {
+            (snapshot.get(FIELD_FAVORITES) as? List<*>)?.filterIsInstance<String>().orEmpty()
+        } else emptyList()
+        val cloudMastered = snapshot.getLong(FIELD_MASTERED)?.toInt() ?: 0
+        val cloudPracticed = snapshot.getLong(FIELD_PRACTICED)?.toInt() ?: 0
+
+        // 2. Fusionar métricas y favoritos (unión sin duplicados y valores máximos)
+        val mergedFavorites = (cloudFavorites + favorites).distinct()
+        val mergedMastered = maxOf(masteredCount, cloudMastered)
+        val mergedPracticed = maxOf(totalPracticed, cloudPracticed)
+
+        // 3. Subir progreso fusionado a Firestore (Push). Si el documento aún no existía,
+        // se crea con el perfil completo para incluir el campo obligatorio 'uid'.
+        val payload = if (snapshot.exists()) {
             mapOf(
-                FIELD_MASTERED to masteredCount,
-                FIELD_PRACTICED to totalPracticed,
+                FIELD_MASTERED to mergedMastered,
+                FIELD_PRACTICED to mergedPracticed,
+                FIELD_FAVORITES to mergedFavorites,
                 FIELD_SYNCED_AT to now
-            ),
-            SetOptions.merge()
-        ).awaitOrTimeout()
+            )
+        } else {
+            (readCache(user.uid) ?: minimalProfile(user)).copy(
+                masteredCount = mergedMastered,
+                totalPracticed = mergedPracticed,
+                favorites = mergedFavorites,
+                lastSyncedAt = now
+            ).toMap()
+        }
+        userDocument(user.uid).set(payload, SetOptions.merge()).awaitOrTimeout()
 
         val updated = (readCache(user.uid) ?: minimalProfile(user)).copy(
-            masteredCount = masteredCount,
-            totalPracticed = totalPracticed,
+            masteredCount = mergedMastered,
+            totalPracticed = mergedPracticed,
+            favorites = mergedFavorites,
             lastSyncedAt = now
         )
         writeCache(updated)
@@ -118,6 +148,52 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         fetchProfile(user)
     }
 
+    override suspend fun resetUserProgress(): Result<UserProfile> = guard {
+        val user = auth.currentUser ?: throw AuthException(AuthException.ErrorCode.NOT_AUTHENTICATED, "No active session")
+        val now = System.currentTimeMillis()
+        val snapshot = userDocument(user.uid).get().awaitOrTimeout()
+        val baseProfile = readCache(user.uid) ?: minimalProfile(user)
+
+        val payload = if (snapshot.exists()) {
+            mapOf(
+                FIELD_MASTERED to 0,
+                FIELD_PRACTICED to 0,
+                FIELD_FAVORITES to emptyList<String>(),
+                FIELD_SYNCED_AT to now
+            )
+        } else {
+            baseProfile.copy(
+                masteredCount = 0,
+                totalPracticed = 0,
+                favorites = emptyList(),
+                lastSyncedAt = now
+            ).toMap()
+        }
+        userDocument(user.uid).set(payload, SetOptions.merge()).awaitOrTimeout()
+
+        val updated = baseProfile.copy(
+            masteredCount = 0,
+            totalPracticed = 0,
+            favorites = emptyList(),
+            lastSyncedAt = now
+        )
+        writeCache(updated)
+        updated
+    }
+
+    override suspend fun deleteAccount(password: String?): Result<Unit> = guard {
+        val user = auth.currentUser ?: throw AuthException(AuthException.ErrorCode.NOT_AUTHENTICATED, "No active session")
+        val email = user.email
+        if (!password.isNullOrBlank() && !email.isNullOrBlank()) {
+            val credential = EmailAuthProvider.getCredential(email, password)
+            user.reauthenticate(credential).await()
+        }
+        // Borrar primero el documento en Firestore mientras la sesión sigue activa
+        runCatching { userDocument(user.uid).delete().awaitOrTimeout() }
+        user.delete().await()
+        cache.edit().clear().apply()
+    }
+
     override fun logout() {
         auth.signOut()
         cache.edit().clear().apply()
@@ -127,25 +203,42 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
 
     private fun userDocument(uid: String) = firestore.collection(COLLECTION_USERS).document(uid)
 
-    /** Lee el documento users/{uid}; si no existe, usa los datos básicos de la cuenta. */
+    /**
+     * Lee el documento users/{uid}; si la cuenta ya existía en Authentication pero no tenía
+     * documento en Firestore, crea automáticamente su perfil base en la nube.
+     */
     private suspend fun fetchProfile(user: FirebaseUser): UserProfile {
         val snapshot = userDocument(user.uid).get().awaitOrTimeout()
-        val profile = if (snapshot.exists()) snapshot.toProfile(user) else minimalProfile(user)
+        val profile = if (snapshot.exists()) {
+            snapshot.toProfile(user)
+        } else {
+            val initial = (readCache(user.uid) ?: minimalProfile(user)).copy(
+                lastSyncedAt = System.currentTimeMillis()
+            )
+            runCatching {
+                userDocument(user.uid).set(initial.toMap()).awaitOrTimeout()
+            }
+            initial
+        }
         writeCache(profile)
         return profile
     }
 
-    private fun DocumentSnapshot.toProfile(user: FirebaseUser) = UserProfile(
-        uid = user.uid,
-        name = getString(FIELD_NAME).orEmpty(),
-        city = getString(FIELD_CITY).orEmpty(),
-        country = getString(FIELD_COUNTRY).orEmpty(),
-        phone = getString(FIELD_PHONE).orEmpty(),
-        email = getString(FIELD_EMAIL) ?: user.email.orEmpty(),
-        masteredCount = getLong(FIELD_MASTERED)?.toInt() ?: 0,
-        totalPracticed = getLong(FIELD_PRACTICED)?.toInt() ?: 0,
-        lastSyncedAt = getLong(FIELD_SYNCED_AT) ?: 0L
-    )
+    private fun DocumentSnapshot.toProfile(user: FirebaseUser): UserProfile {
+        val favs = (get(FIELD_FAVORITES) as? List<*>)?.filterIsInstance<String>().orEmpty()
+        return UserProfile(
+            uid = user.uid,
+            name = getString(FIELD_NAME).orEmpty(),
+            city = getString(FIELD_CITY).orEmpty(),
+            country = getString(FIELD_COUNTRY).orEmpty(),
+            phone = getString(FIELD_PHONE).orEmpty(),
+            email = getString(FIELD_EMAIL) ?: user.email.orEmpty(),
+            masteredCount = getLong(FIELD_MASTERED)?.toInt() ?: 0,
+            totalPracticed = getLong(FIELD_PRACTICED)?.toInt() ?: 0,
+            lastSyncedAt = getLong(FIELD_SYNCED_AT) ?: 0L,
+            favorites = favs
+        )
+    }
 
     private fun UserProfile.toMap(): Map<String, Any> = mapOf(
         FIELD_UID to uid,
@@ -156,7 +249,8 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         FIELD_EMAIL to email,
         FIELD_MASTERED to masteredCount,
         FIELD_PRACTICED to totalPracticed,
-        FIELD_SYNCED_AT to lastSyncedAt
+        FIELD_SYNCED_AT to lastSyncedAt,
+        FIELD_FAVORITES to favorites
     )
 
     private fun minimalProfile(user: FirebaseUser) = UserProfile(
@@ -179,6 +273,11 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         val raw = cache.getString(cacheKey(uid), null) ?: return null
         return runCatching {
             val json = JSONObject(raw)
+            val favArray = json.optJSONArray(FIELD_FAVORITES)
+            val favs = if (favArray != null) {
+                (0 until favArray.length()).map { favArray.getString(it) }
+            } else emptyList()
+
             UserProfile(
                 uid = uid,
                 name = json.optString(FIELD_NAME),
@@ -188,7 +287,8 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
                 email = json.optString(FIELD_EMAIL),
                 masteredCount = json.optInt(FIELD_MASTERED, 0),
                 totalPracticed = json.optInt(FIELD_PRACTICED, 0),
-                lastSyncedAt = json.optLong(FIELD_SYNCED_AT, 0L)
+                lastSyncedAt = json.optLong(FIELD_SYNCED_AT, 0L),
+                favorites = favs
             )
         }.getOrNull()
     }
@@ -220,6 +320,8 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         is FirebaseAuthInvalidUserException,
         is FirebaseAuthInvalidCredentialsException ->
             AuthException(AuthException.ErrorCode.INVALID_CREDENTIALS, message.orEmpty())
+        is FirebaseAuthRecentLoginRequiredException ->
+            AuthException(AuthException.ErrorCode.REQUIRES_RECENT_LOGIN, message.orEmpty())
         is FirebaseAuthUserCollisionException ->
             AuthException(AuthException.ErrorCode.EMAIL_ALREADY_EXISTS, message.orEmpty())
         is FirebaseNetworkException ->
@@ -265,5 +367,6 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         const val FIELD_MASTERED = "masteredCount"
         const val FIELD_PRACTICED = "totalPracticed"
         const val FIELD_SYNCED_AT = "lastSyncedAt"
+        const val FIELD_FAVORITES = "favorites"
     }
 }

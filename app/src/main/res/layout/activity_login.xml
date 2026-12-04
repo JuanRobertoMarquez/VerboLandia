@@ -11,7 +11,7 @@
         android:id="@+id/appBar"
         layout="@layout/include_app_bar"
         android:layout_width="0dp"
-        android:layout_height="56dp"
+        android:layout_height="@dimen/app_bar_height"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -52,8 +52,8 @@
 
                     <ImageView
                         android:id="@+id/ivAuthIcon"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
                         android:background="@drawable/bg_icon_button_soft"
                         android:contentDescription="@string/cd_auth_icon"
                         android:padding="@dimen/spacing_sm"

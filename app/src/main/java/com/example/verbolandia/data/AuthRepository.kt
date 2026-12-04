@@ -2,7 +2,9 @@ package com.example.verbolandia.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import com.example.verbolandia.model.UserProfile
+import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -25,8 +27,14 @@ interface AuthRepository {
         password: String
     ): Result<UserProfile>
 
-    suspend fun syncProgress(masteredCount: Int, totalPracticed: Int): Result<UserProfile>
+    suspend fun syncProgress(
+        masteredCount: Int,
+        totalPracticed: Int,
+        favorites: List<String> = emptyList()
+    ): Result<UserProfile>
     suspend fun refreshProfile(): Result<UserProfile>
+    suspend fun resetUserProgress(): Result<UserProfile>
+    suspend fun deleteAccount(password: String? = null): Result<Unit>
     fun logout()
 }
 
@@ -35,6 +43,7 @@ class AuthException(val code: ErrorCode, message: String) : Exception(message) {
         INVALID_CREDENTIALS,
         EMAIL_ALREADY_EXISTS,
         NOT_AUTHENTICATED,
+        REQUIRES_RECENT_LOGIN,
         NETWORK_ERROR
     }
 }
@@ -105,7 +114,11 @@ class LocalAuthRepository(context: Context) : AuthRepository {
         Result.success(profile)
     }
 
-    override suspend fun syncProgress(masteredCount: Int, totalPracticed: Int): Result<UserProfile> =
+    override suspend fun syncProgress(
+        masteredCount: Int,
+        totalPracticed: Int,
+        favorites: List<String>
+    ): Result<UserProfile> =
         withContext(Dispatchers.IO) {
             val activeEmail = prefs.getString(KEY_ACTIVE_EMAIL, null)
                 ?: return@withContext Result.failure(
@@ -117,9 +130,16 @@ class LocalAuthRepository(context: Context) : AuthRepository {
                 )
 
             val existing = JSONObject(jsonStr)
+            val existingFavArray = existing.optJSONArray(FIELD_FAVORITES)
+            val existingFavs = if (existingFavArray != null) {
+                (0 until existingFavArray.length()).map { existingFavArray.getString(it) }
+            } else emptyList()
+            val mergedFavs = (existingFavs + favorites).distinct()
+
             val updated = parseProfile(jsonStr).copy(
-                masteredCount = masteredCount,
-                totalPracticed = totalPracticed,
+                masteredCount = maxOf(masteredCount, existing.optInt(FIELD_MASTERED, 0)),
+                totalPracticed = maxOf(totalPracticed, existing.optInt(FIELD_PRACTICED, 0)),
+                favorites = mergedFavs,
                 lastSyncedAt = System.currentTimeMillis()
             )
             saveProfile(updated, existing.optString(FIELD_PASSWORD))
@@ -132,6 +152,39 @@ class LocalAuthRepository(context: Context) : AuthRepository {
                 AuthException(AuthException.ErrorCode.NOT_AUTHENTICATED, "No active session")
             )
         Result.success(user)
+    }
+
+    override suspend fun resetUserProgress(): Result<UserProfile> = withContext(Dispatchers.IO) {
+        val activeEmail = prefs.getString(KEY_ACTIVE_EMAIL, null)
+            ?: return@withContext Result.failure(
+                AuthException(AuthException.ErrorCode.NOT_AUTHENTICATED, "No active session")
+            )
+        val jsonStr = prefs.getString(accountKey(activeEmail), null)
+            ?: return@withContext Result.failure(
+                AuthException(AuthException.ErrorCode.NOT_AUTHENTICATED, "Account missing")
+            )
+
+        val existing = JSONObject(jsonStr)
+        val updated = parseProfile(jsonStr).copy(
+            masteredCount = 0,
+            totalPracticed = 0,
+            favorites = emptyList(),
+            lastSyncedAt = System.currentTimeMillis()
+        )
+        saveProfile(updated, existing.optString(FIELD_PASSWORD))
+        Result.success(updated)
+    }
+
+    override suspend fun deleteAccount(password: String?): Result<Unit> = withContext(Dispatchers.IO) {
+        val activeEmail = prefs.getString(KEY_ACTIVE_EMAIL, null)
+            ?: return@withContext Result.failure(
+                AuthException(AuthException.ErrorCode.NOT_AUTHENTICATED, "No active session")
+            )
+        prefs.edit()
+            .remove(accountKey(activeEmail))
+            .remove(KEY_ACTIVE_EMAIL)
+            .apply()
+        Result.success(Unit)
     }
 
     override fun logout() {
@@ -150,12 +203,18 @@ class LocalAuthRepository(context: Context) : AuthRepository {
             put(FIELD_MASTERED, profile.masteredCount)
             put(FIELD_PRACTICED, profile.totalPracticed)
             put(FIELD_SYNCED_AT, profile.lastSyncedAt)
+            put(FIELD_FAVORITES, org.json.JSONArray(profile.favorites))
         }
         prefs.edit().putString(accountKey(profile.email), json.toString()).apply()
     }
 
     private fun parseProfile(jsonStr: String): UserProfile {
         val json = JSONObject(jsonStr)
+        val favArray = json.optJSONArray(FIELD_FAVORITES)
+        val favs = if (favArray != null) {
+            (0 until favArray.length()).map { favArray.getString(it) }
+        } else emptyList()
+
         return UserProfile(
             uid = json.optString(FIELD_UID),
             name = json.optString(FIELD_NAME),
@@ -165,7 +224,8 @@ class LocalAuthRepository(context: Context) : AuthRepository {
             email = json.optString(FIELD_EMAIL),
             masteredCount = json.optInt(FIELD_MASTERED, 0),
             totalPracticed = json.optInt(FIELD_PRACTICED, 0),
-            lastSyncedAt = json.optLong(FIELD_SYNCED_AT, 0L)
+            lastSyncedAt = json.optLong(FIELD_SYNCED_AT, 0L),
+            favorites = favs
         )
     }
 
@@ -186,16 +246,34 @@ class LocalAuthRepository(context: Context) : AuthRepository {
         private const val FIELD_MASTERED = "mastered_count"
         private const val FIELD_PRACTICED = "total_practiced"
         private const val FIELD_SYNCED_AT = "last_synced_at"
+        private const val FIELD_FAVORITES = "favorites"
     }
 }
 
 object AuthProvider {
+    private const val TAG = "AuthProvider"
+
     @Volatile
     private var instance: AuthRepository? = null
 
     fun getRepository(context: Context): AuthRepository {
         return instance ?: synchronized(this) {
-            instance ?: LocalAuthRepository(context).also { instance = it }
+            instance ?: createFirebaseRepository(context.applicationContext).also { instance = it }
+        }
+    }
+
+    private fun createFirebaseRepository(appContext: Context): AuthRepository {
+        return try {
+            if (FirebaseApp.getApps(appContext).isEmpty()) {
+                FirebaseApp.initializeApp(appContext)
+            }
+            FirebaseAuthRepository(appContext)
+        } catch (e: Exception) {
+            Log.e(TAG, "No se pudo inicializar FirebaseAuthRepository", e)
+            throw IllegalStateException(
+                "Firebase no pudo inicializarse. Verifica google-services.json y la configuración de Gradle.",
+                e
+            )
         }
     }
 }

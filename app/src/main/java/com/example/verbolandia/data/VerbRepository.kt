@@ -331,6 +331,18 @@ class VerbRepository(
         userDbHelper.toggleFavorite(base)
     }
 
+    suspend fun setFavorite(base: String, isFavorite: Boolean) = withContext(Dispatchers.IO) {
+        userDbHelper.setFavorite(base, isFavorite)
+    }
+
+    suspend fun getAllFavorites(): List<String> = withContext(Dispatchers.IO) {
+        userDbHelper.getAllFavorites()
+    }
+
+    suspend fun mergeFavorites(favoriteBases: List<String>) = withContext(Dispatchers.IO) {
+        userDbHelper.mergeFavorites(favoriteBases)
+    }
+
     suspend fun recordPracticeAttempt(base: String, isCorrect: Boolean, mode: String) = withContext(Dispatchers.IO) {
         val now = clock.currentTimeMillis()
         userDbHelper.recordPracticeAttempt(base, isCorrect, mode, now)

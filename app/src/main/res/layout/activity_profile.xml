@@ -11,7 +11,7 @@
         android:id="@+id/appBar"
         layout="@layout/include_app_bar"
         android:layout_width="0dp"
-        android:layout_height="56dp"
+        android:layout_height="@dimen/app_bar_height"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -194,6 +194,19 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tvLastSynced" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnResetProgress"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/button_height"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:text="@string/profile_btn_reset_progress"
+                        android:textColor="?attr/colorPrimary"
+                        app:cornerRadius="@dimen/button_pill_radius"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/btnSyncNow" />
+
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -205,13 +218,27 @@
                 android:layout_marginTop="@dimen/spacing_lg"
                 android:text="@string/profile_btn_logout"
                 android:textColor="@color/error"
-                app:cornerRadius="@dimen/rounded_default"
-                app:layout_constraintBottom_toBottomOf="parent"
+                app:cornerRadius="@dimen/button_pill_radius"
+                app:layout_constraintBottom_toTopOf="@id/btnDeleteAccount"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/cardSyncStatus"
                 app:layout_constraintVertical_bias="1.0"
                 app:strokeColor="@color/error" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeleteAccount"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/button_height"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:text="@string/profile_btn_delete_account"
+                android:textColor="@color/error"
+                app:cornerRadius="@dimen/button_pill_radius"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/btnLogout" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
