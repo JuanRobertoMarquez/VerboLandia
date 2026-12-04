@@ -196,49 +196,61 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnResetProgress"
-                        style="@style/Widget.Material3.Button.TextButton"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
                         android:layout_height="@dimen/button_height"
-                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:layout_marginTop="@dimen/spacing_sm"
                         android:text="@string/profile_btn_reset_progress"
                         android:textColor="?attr/colorPrimary"
-                        app:cornerRadius="@dimen/button_pill_radius"
+                        app:cornerRadius="@dimen/rounded_default"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/btnSyncNow" />
+                        app:layout_constraintTop_toBottomOf="@id/btnSyncNow"
+                        app:strokeColor="?attr/colorOutlineVariant"
+                        app:strokeWidth="1dp" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnLogout"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+            <!-- Swiss Grid Bottom Account Actions -->
+            <LinearLayout
+                android:id="@+id/layoutAccountActions"
                 android:layout_width="0dp"
-                android:layout_height="@dimen/button_height"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_lg"
-                android:text="@string/profile_btn_logout"
-                android:textColor="@color/error"
-                app:cornerRadius="@dimen/button_pill_radius"
-                app:layout_constraintBottom_toTopOf="@id/btnDeleteAccount"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/cardSyncStatus"
-                app:layout_constraintVertical_bias="1.0"
-                app:strokeColor="@color/error" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDeleteAccount"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/button_height"
-                android:layout_marginTop="@dimen/spacing_xs"
-                android:text="@string/profile_btn_delete_account"
-                android:textColor="@color/error"
-                app:cornerRadius="@dimen/button_pill_radius"
+                android:orientation="vertical"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/btnLogout" />
+                app:layout_constraintTop_toBottomOf="@id/cardSyncStatus"
+                app:layout_constraintVertical_bias="1.0">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLogout"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/button_height"
+                    android:text="@string/profile_btn_logout"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textStyle="bold"
+                    app:cornerRadius="@dimen/rounded_default"
+                    app:strokeColor="?attr/colorOutlineVariant"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDeleteAccount"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/button_height"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    android:text="@string/profile_btn_delete_account"
+                    android:textColor="@color/error"
+                    android:textStyle="bold"
+                    app:backgroundTint="?attr/colorErrorContainer"
+                    app:cornerRadius="@dimen/rounded_default"
+                    app:strokeColor="@color/error"
+                    app:strokeWidth="1dp" />
+            </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>

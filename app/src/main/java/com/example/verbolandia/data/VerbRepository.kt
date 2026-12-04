@@ -11,7 +11,10 @@ import com.example.verbolandia.util.DefaultClock
 import com.example.verbolandia.util.HistoryPolicy
 import com.example.verbolandia.util.ProgressCalculator
 import com.example.verbolandia.util.ProgressSummary
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class VerbRepository(
@@ -19,6 +22,7 @@ class VerbRepository(
     private val clock: Clock = DefaultClock()
 ) {
     private val appContext: Context = context.applicationContext
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     companion object {
         @Volatile
@@ -328,11 +332,14 @@ class VerbRepository(
     }
 
     suspend fun toggleFavorite(base: String): Boolean = withContext(Dispatchers.IO) {
-        userDbHelper.toggleFavorite(base)
+        val result = userDbHelper.toggleFavorite(base)
+        scheduleAutoCloudSync()
+        result
     }
 
     suspend fun setFavorite(base: String, isFavorite: Boolean) = withContext(Dispatchers.IO) {
         userDbHelper.setFavorite(base, isFavorite)
+        scheduleAutoCloudSync()
     }
 
     suspend fun getAllFavorites(): List<String> = withContext(Dispatchers.IO) {
@@ -346,6 +353,23 @@ class VerbRepository(
     suspend fun recordPracticeAttempt(base: String, isCorrect: Boolean, mode: String) = withContext(Dispatchers.IO) {
         val now = clock.currentTimeMillis()
         userDbHelper.recordPracticeAttempt(base, isCorrect, mode, now)
+        scheduleAutoCloudSync()
+    }
+
+    private fun scheduleAutoCloudSync() {
+        syncScope.launch {
+            runCatching {
+                val authRepo = AuthProvider.getRepository(appContext)
+                if (authRepo.currentUser() == null) return@launch
+                val summary = getProgressSummary()
+                val favorites = getAllFavorites()
+                authRepo.syncProgress(
+                    masteredCount = summary.masteredVerbsCount,
+                    totalPracticed = summary.todayCompletedCount,
+                    favorites = favorites
+                )
+            }
+        }
     }
 
     suspend fun getVerbStatsRecord(base: String) = withContext(Dispatchers.IO) {

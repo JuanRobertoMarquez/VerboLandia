@@ -858,4 +858,6 @@
     <string name="profile_delete_password_hint">Contraseña actual</string>
     <string name="profile_delete_dialog_confirm">Eliminar cuenta</string>
     <string name="profile_delete_success">Tu cuenta fue eliminada correctamente</string>
+    <string name="splash_tagline">Domina los verbos en inglés</string>
+    <string name="cd_splash_logo">Logotipo de VerboLandia</string>
 </resources>

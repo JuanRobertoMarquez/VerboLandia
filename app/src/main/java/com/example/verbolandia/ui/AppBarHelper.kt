@@ -201,7 +201,10 @@ object AppBarHelper {
                                 if (!isLast) this.marginEnd = marginEnd
                             }
                             setBackgroundResource(R.drawable.bg_icon_button_soft)
-                            setImageResource(R.drawable.ic_bookmark)
+                            setImageResource(
+                                if (action.isBookmarked) R.drawable.ic_bookmark_filled
+                                else R.drawable.ic_bookmark
+                            )
                             setPadding(dp8, dp8, dp8, dp8)
                             scaleType = ImageView.ScaleType.FIT_CENTER
                             contentDescription = context.getString(R.string.cd_bookmark)
