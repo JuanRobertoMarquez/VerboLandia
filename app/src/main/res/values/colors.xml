@@ -89,6 +89,7 @@
     <color name="widget_accent_text">#FFFFFF</color>
     <color name="widget_progress_bg">#CBD5E1</color>
 
+<<<<<<< Updated upstream
     <!-- Billiards Theme Colors -->
     <color name="billiard_green_dark">#062213</color>
     <color name="billiard_green_darkest">#04180D</color>
@@ -100,6 +101,8 @@
     <color name="billiard_green_divider">#1B432E</color>
     <color name="billiard_hud_bg">#1E293B</color>
 
+=======
+>>>>>>> Stashed changes
     <!-- Standard Colors -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>

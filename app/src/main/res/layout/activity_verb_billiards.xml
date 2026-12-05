@@ -5,24 +5,43 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+<<<<<<< Updated upstream
     android:background="@color/billiard_green_dark"
     android:fitsSystemWindows="true">
 
     <!-- Tablero de Billar que Ocupa Toda la Pantalla (Swiss Grid Frame) -->
+=======
+    android:background="#062213"
+    android:fitsSystemWindows="true">
+
+    <!-- Tablero de Billar que Ocupa Toda la Pantalla -->
+>>>>>>> Stashed changes
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardBilliardsTable"
         android:layout_width="0dp"
         android:layout_height="0dp"
+<<<<<<< Updated upstream
         android:layout_margin="8dp"
         app:cardBackgroundColor="@color/billiard_green_felt"
         app:cardCornerRadius="12dp"
         app:cardElevation="2dp"
+=======
+        android:layout_margin="4dp"
+        app:cardBackgroundColor="#0D5C32"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="4dp"
+>>>>>>> Stashed changes
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
+<<<<<<< Updated upstream
         app:strokeColor="@color/billiard_cushion_border"
         app:strokeWidth="@dimen/billiard_cushion_stroke">
+=======
+        app:strokeColor="#3D2314"
+        app:strokeWidth="10dp">
+>>>>>>> Stashed changes
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
@@ -39,6 +58,7 @@
             <!-- Pocket 1: Top-Left Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPocketTopLeft"
+<<<<<<< Updated upstream
                 android:layout_width="92dp"
                 android:layout_height="52dp"
                 android:layout_marginStart="12dp"
@@ -50,6 +70,19 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:strokeColor="@color/billiard_card_stroke"
                 app:strokeWidth="@dimen/billiard_pocket_stroke">
+=======
+                android:layout_width="86dp"
+                android:layout_height="50dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="64dp"
+                app:cardBackgroundColor="#111827"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="6dp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:strokeColor="#374151"
+                app:strokeWidth="1.5dp">
+>>>>>>> Stashed changes
 
                 <FrameLayout
                     android:layout_width="match_parent"
@@ -72,6 +105,7 @@
             <!-- Pocket 2: Top-Right Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPocketTopRight"
+<<<<<<< Updated upstream
                 android:layout_width="92dp"
                 android:layout_height="52dp"
                 android:layout_marginTop="72dp"
@@ -83,6 +117,19 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:strokeColor="@color/billiard_card_stroke"
                 app:strokeWidth="@dimen/billiard_pocket_stroke">
+=======
+                android:layout_width="86dp"
+                android:layout_height="50dp"
+                android:layout_marginTop="64dp"
+                android:layout_marginEnd="8dp"
+                app:cardBackgroundColor="#111827"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="6dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:strokeColor="#374151"
+                app:strokeWidth="1.5dp">
+>>>>>>> Stashed changes
 
                 <FrameLayout
                     android:layout_width="match_parent"
@@ -103,6 +150,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Pocket 5: Middle-Left Card (Unlocked at Level 6) -->
+<<<<<<< Updated upstream
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPocketMidLeft"
                 android:layout_width="92dp"
@@ -118,11 +166,97 @@
                 app:strokeColor="@color/billiard_card_stroke"
                 app:strokeWidth="@dimen/billiard_pocket_stroke"
                 tools:visibility="visible">
+=======
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardPocketMidLeft"
+                android:layout_width="86dp"
+                android:layout_height="50dp"
+                android:layout_marginStart="8dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="#111827"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="6dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:strokeColor="#374151"
+                app:strokeWidth="1.5dp"
+                tools:visibility="visible">
 
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:padding="4dp">
+
+                    <TextView
+                        android:id="@+id/tvPocketMidLeftText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:textColor="@color/white"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        tools:text="freezing" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Pocket 6: Middle-Right Card (Unlocked at Level 6) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardPocketMidRight"
+                android:layout_width="86dp"
+                android:layout_height="50dp"
+                android:layout_marginEnd="8dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="#111827"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="6dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:strokeColor="#374151"
+                app:strokeWidth="1.5dp"
+                tools:visibility="visible">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:padding="4dp">
+
+                    <TextView
+                        android:id="@+id/tvPocketMidRightText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:textColor="@color/white"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        tools:text="freezes" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Pocket 3: Bottom-Left Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardPocketBottomLeft"
+                android:layout_width="86dp"
+                android:layout_height="50dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginBottom="12dp"
+                app:cardBackgroundColor="#111827"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="6dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:strokeColor="#374151"
+                app:strokeWidth="1.5dp">
+>>>>>>> Stashed changes
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:padding="4dp">
+<<<<<<< Updated upstream
 
                     <TextView
                         android:id="@+id/tvPocketMidLeftText"
@@ -191,6 +325,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:padding="4dp">
+=======
+>>>>>>> Stashed changes
 
                     <TextView
                         android:id="@+id/tvPocketBottomLeftText"
@@ -208,6 +344,7 @@
             <!-- Pocket 4: Bottom-Right Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPocketBottomRight"
+<<<<<<< Updated upstream
                 android:layout_width="92dp"
                 android:layout_height="52dp"
                 android:layout_marginEnd="12dp"
@@ -219,6 +356,19 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:strokeColor="@color/billiard_card_stroke"
                 app:strokeWidth="@dimen/billiard_pocket_stroke">
+=======
+                android:layout_width="86dp"
+                android:layout_height="50dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginBottom="12dp"
+                app:cardBackgroundColor="#111827"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="6dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:strokeColor="#374151"
+                app:strokeWidth="1.5dp">
+>>>>>>> Stashed changes
 
                 <FrameLayout
                     android:layout_width="match_parent"
@@ -238,11 +388,16 @@
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
+<<<<<<< Updated upstream
             <!-- Centered Floating Verb Info Banner (Swiss Grid) -->
+=======
+            <!-- Centered Floating Verb Info Banner (Indicador del Verbo Objetivo) -->
+>>>>>>> Stashed changes
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardTargetBanner"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+<<<<<<< Updated upstream
                 android:layout_marginTop="72dp"
                 app:cardBackgroundColor="@color/billiard_hud_bg"
                 app:cardCornerRadius="8dp"
@@ -251,6 +406,16 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:strokeColor="@color/secondary_accent"
+=======
+                android:layout_marginTop="64dp"
+                app:cardBackgroundColor="#1E293B"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="8dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:strokeColor="#38BDF8"
+>>>>>>> Stashed changes
                 app:strokeWidth="1.5dp">
 
                 <LinearLayout
@@ -258,8 +423,13 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:orientation="vertical"
+<<<<<<< Updated upstream
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="8dp">
+=======
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp">
+>>>>>>> Stashed changes
 
                     <TextView
                         android:id="@+id/tvTargetVerbBase"
@@ -274,26 +444,43 @@
                         android:id="@+id/tvTargetVerbPrompt"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+<<<<<<< Updated upstream
                         android:textColor="@color/billiard_text_dim"
                         android:textSize="12sp"
+=======
+                        android:textColor="#94A3B8"
+                        android:textSize="11sp"
+>>>>>>> Stashed changes
                         tools:text="Significado: Congelar" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+<<<<<<< Updated upstream
             <!-- Centered Animated Feedback Overlay (Ventana/Tarjeta de Resultado sin Emojis) -->
+=======
+            <!-- Centered Animated Feedback Overlay (Ventana/Tarjeta de Resultado) -->
+>>>>>>> Stashed changes
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardFeedbackOverlay"
                 android:layout_width="260dp"
                 android:layout_height="wrap_content"
                 android:visibility="gone"
+<<<<<<< Updated upstream
                 app:cardBackgroundColor="@color/billiard_hud_bg"
+=======
+                app:cardBackgroundColor="#0F172A"
+>>>>>>> Stashed changes
                 app:cardCornerRadius="20dp"
                 app:cardElevation="12dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
+<<<<<<< Updated upstream
                 app:strokeColor="@color/secondary_accent"
+=======
+                app:strokeColor="#38BDF8"
+>>>>>>> Stashed changes
                 app:strokeWidth="2.5dp"
                 tools:visibility="visible">
 
@@ -304,12 +491,21 @@
                     android:orientation="vertical"
                     android:padding="20dp">
 
+<<<<<<< Updated upstream
                     <ImageView
                         android:id="@+id/ivFeedbackIcon"
                         android:layout_width="42dp"
                         android:layout_height="42dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_check" />
+=======
+                    <TextView
+                        android:id="@+id/tvFeedbackEmoji"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/billiards_emoji_target"
+                        android:textSize="42sp" />
+>>>>>>> Stashed changes
 
                     <TextView
                         android:id="@+id/tvFeedbackTitle"
@@ -317,7 +513,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="@string/billiards_feedback_correct"
+<<<<<<< Updated upstream
                         android:textColor="@color/success"
+=======
+                        android:textColor="#22C55E"
+>>>>>>> Stashed changes
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -330,7 +530,11 @@
                         android:textColor="@color/white"
                         android:textSize="13sp"
                         android:textStyle="bold"
+<<<<<<< Updated upstream
                         tools:text="freeze -> froze" />
+=======
+                        tools:text="freeze ➔ froze" />
+>>>>>>> Stashed changes
 
                     <TextView
                         android:id="@+id/tvFeedbackAutoNext"
@@ -338,7 +542,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="@string/billiards_next_question_auto"
+<<<<<<< Updated upstream
                         android:textColor="@color/billiard_text_dim"
+=======
+                        android:textColor="#94A3B8"
+>>>>>>> Stashed changes
                         android:textSize="11sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -346,11 +554,16 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>
 
+<<<<<<< Updated upstream
     <!-- FLOATING TOP BAR (Swiss Grid HUD) -->
+=======
+    <!-- FLOATING TOP BAR (Overlay Flotante Superior) -->
+>>>>>>> Stashed changes
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardFloatingHeader"
         android:layout_width="0dp"
         android:layout_height="48dp"
+<<<<<<< Updated upstream
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="16dp"
         app:cardBackgroundColor="@color/billiard_card_bg"
@@ -360,6 +573,17 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:strokeColor="@color/billiard_card_stroke"
+=======
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="12dp"
+        app:cardBackgroundColor="#111827"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="8dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:strokeColor="#374151"
+>>>>>>> Stashed changes
         app:strokeWidth="1.5dp">
 
         <LinearLayout

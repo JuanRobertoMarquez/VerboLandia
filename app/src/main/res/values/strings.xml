@@ -552,18 +552,28 @@
     <string name="billiards_pocket_4">Tronera 4</string>
     <string name="billiards_pocket_5">Tronera 5</string>
     <string name="billiards_pocket_6">Tronera 6</string>
+<<<<<<< Updated upstream
     <string name="billiards_shoot_header">Tira a la tronera</string>
     <string name="billiards_question">¿Cuál es el pasado simple?</string>
     <string name="billiards_question_past">¿Cuál es el past simple de %1$s?</string>
     <string name="billiards_question_participle">¿Cuál es el past participle de %1$s?</string>
     <string name="billiards_question_gerund">¿Cuál es el present continuous (gerund) de %1$s?</string>
     <string name="billiards_question_third">¿Cuál es la 3ra persona (present simple) de %1$s?</string>
+=======
+    <string name="billiards_shoot_header">TIRA A LA TRONERA</string>
+    <string name="billiards_question">¿Cuál es el Pasado Simple?</string>
+    <string name="billiards_question_past">¿Cuál es el Past Simple de %1$s?</string>
+    <string name="billiards_question_participle">¿Cuál es el Past Participle de %1$s?</string>
+    <string name="billiards_question_gerund">¿Cuál es el Present Continuous (gerund) de %1$s?</string>
+    <string name="billiards_question_third">¿Cuál es la 3ra persona (Present Simple) de %1$s?</string>
+>>>>>>> Stashed changes
     <string name="billiards_instructions">Elige la tronera correcta con la forma del verbo.</string>
     <string name="billiards_instructions_tense">Elige la tronera correcta con el %1$s del verbo.</string>
     <string name="billiards_drag_instruction">Arrastra y suelta la bola blanca para disparar a una tronera.</string>
     <string name="billiards_next_button">Siguiente</string>
     <string name="billiards_points_format">%1$d Pts</string>
     <string name="billiards_streak_format">Racha: %1$d</string>
+<<<<<<< Updated upstream
     <string name="billiards_score_summary">Aciertos: %1$d | racha: %2$d</string>
     <string name="billiards_perfect_shot">¡Tiro perfecto! %1$s → %2$s</string>
     <string name="billiards_missed_shot">¡Fallaste! El %1$s de %2$s es %3$s</string>
@@ -577,6 +587,21 @@
     <string name="billiards_tense_past">Pasado</string>
     <string name="billiards_tense_participle">Participio</string>
     <string name="billiards_tense_gerund">Gerundio</string>
+=======
+    <string name="billiards_score_summary">Aciertos: %1$d | Racha: %2$d</string>
+    <string name="billiards_perfect_shot">¡TIRO PERFECTO! %1$s → %2$s</string>
+    <string name="billiards_missed_shot">¡Fallaste! El %1$s de %2$s es %3$s</string>
+    <string name="billiards_snackbar_success">¡Encestaste en la tronera correcta! +10 pts</string>
+    <string name="billiards_notification_action">NOTIFICACIÓN</string>
+    <string name="billiards_level_format">Nivel %1$d · %2$d Troneras</string>
+    <string name="billiards_emoji_target">🎯</string>
+    <string name="billiards_feedback_correct">¡CORRECTO!</string>
+    <string name="billiards_feedback_incorrect">¡INCORRECTO!</string>
+    <string name="billiards_next_question_auto">Siguiente pregunta en camino...</string>
+    <string name="billiards_tense_past">pasado</string>
+    <string name="billiards_tense_participle">participio</string>
+    <string name="billiards_tense_gerund">gerundio</string>
+>>>>>>> Stashed changes
     <string name="billiards_tense_third">3ra persona</string>
 
     <!-- TextureView Stream (No emojis) -->
@@ -631,6 +656,7 @@
 
     <!-- Widget -->
     <string name="widget_header">VERBOLANDIA</string>
+<<<<<<< Updated upstream
     <string name="widget_action_practice">Practicar ahora</string>
     <string name="widget_default_base">FORGIVE</string>
     <string name="widget_default_meaning">Perdonar, disculpar</string>
@@ -640,6 +666,14 @@
     <string name="widget_v1_label">V1 base</string>
     <string name="widget_v2_label">V2 pasado</string>
     <string name="widget_v3_label">V3 participio</string>
+=======
+    <string name="widget_action_practice">🎮 Práctica Rápida</string>
+    <string name="widget_default_base">FREEZE</string>
+    <string name="widget_default_meaning">Congelar</string>
+    <string name="widget_default_v1">V1: freeze</string>
+    <string name="widget_default_v2">V2: froze</string>
+    <string name="widget_default_v3">V3: frozen</string>
+>>>>>>> Stashed changes
     <string name="widget_v1_format">V1: %1$s</string>
     <string name="widget_v2_format">V2: %1$s</string>
     <string name="widget_v3_format">V3: %1$s</string>

@@ -370,6 +370,7 @@ class VerbRepository(
         enrichVerbs(verbs)
     }
 
+<<<<<<< Updated upstream
     suspend fun getWeakOrChallengingVerbs(limit: Int = 5): List<Verb> = withContext(Dispatchers.IO) {
         val summary = getProgressSummary()
         val weakBases = summary.topWeakVerbs.map { it.base }
@@ -401,6 +402,23 @@ class VerbRepository(
             .map { it.base }
         if (errorBases.isNotEmpty()) {
             val verbs = dbHelper.getVerbsByBases(errorBases)
+=======
+    suspend fun getErrorVerbs(): List<Verb> = withContext(Dispatchers.IO) {
+        val stats = userDbHelper.getAllVerbStats()
+        val errorBasesFromStats = stats
+            .filter { it.attempts > it.correctCount || it.mastery < 70 }
+            .map { it.base }
+
+        val attempts = userDbHelper.getAllPracticeAttempts()
+        val errorBasesFromAttempts = attempts
+            .filter { !it.correct }
+            .map { it.base }
+
+        val combinedBases = (errorBasesFromStats + errorBasesFromAttempts).distinct()
+
+        if (combinedBases.isNotEmpty()) {
+            val verbs = dbHelper.getVerbsByBases(combinedBases)
+>>>>>>> Stashed changes
             enrichVerbs(verbs)
         } else {
             emptyList()

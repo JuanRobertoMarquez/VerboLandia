@@ -16,6 +16,10 @@ import com.example.verbolandia.databinding.ActivityVerbBilliardsBinding
 import com.example.verbolandia.model.TriadVerbResult
 import com.example.verbolandia.model.Verb
 import com.example.verbolandia.util.AudioSpeaker
+<<<<<<< Updated upstream
+=======
+import com.example.verbolandia.util.NotificationHelper
+>>>>>>> Stashed changes
 import com.example.verbolandia.view.PoolTableView
 import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.delay
@@ -25,7 +29,10 @@ class VerbBilliardsActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_ERROR_MODE = "extra_error_mode"
+<<<<<<< Updated upstream
         const val EXTRA_LEVEL = "extra_level"
+=======
+>>>>>>> Stashed changes
         private const val MAX_ROUNDS = 15
     }
 
@@ -41,8 +48,11 @@ class VerbBilliardsActivity : AppCompatActivity() {
     private var sessionStartTimeMs = 0L
 
     private var isErrorMode = false
+<<<<<<< Updated upstream
     private var currentLevel = "ALL"
     private var activeMaxRounds = MAX_ROUNDS
+=======
+>>>>>>> Stashed changes
     private var errorVerbsPool = listOf<Verb>()
 
     private val resultsList = arrayListOf<TriadVerbResult>()
@@ -69,7 +79,10 @@ class VerbBilliardsActivity : AppCompatActivity() {
 
         sessionStartTimeMs = System.currentTimeMillis()
         isErrorMode = intent.getBooleanExtra(EXTRA_ERROR_MODE, false)
+<<<<<<< Updated upstream
         currentLevel = intent.getStringExtra(EXTRA_LEVEL) ?: "ALL"
+=======
+>>>>>>> Stashed changes
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -191,7 +204,11 @@ class VerbBilliardsActivity : AppCompatActivity() {
     }
 
     private fun loadNextBilliardsRound() {
+<<<<<<< Updated upstream
         if (roundCount >= activeMaxRounds) {
+=======
+        if (roundCount >= MAX_ROUNDS) {
+>>>>>>> Stashed changes
             finishSessionAndShowSummary()
             return
         }
@@ -228,12 +245,17 @@ class VerbBilliardsActivity : AppCompatActivity() {
                 val candidateVerbs = try {
                     if (isErrorMode) {
                         if (errorVerbsPool.isEmpty()) {
+<<<<<<< Updated upstream
                             errorVerbsPool = repository.getErrorVerbs().shuffled()
                             activeMaxRounds = errorVerbsPool.size.coerceIn(1, MAX_ROUNDS)
+=======
+                            errorVerbsPool = repository.getErrorVerbs()
+>>>>>>> Stashed changes
                         }
                         if (errorVerbsPool.isNotEmpty()) {
                             errorVerbsPool
                         } else {
+<<<<<<< Updated upstream
                             Toast.makeText(this@VerbBilliardsActivity, getString(R.string.snackbar_no_weak_verbs), Toast.LENGTH_SHORT).show()
                             finish()
                             return@launch
@@ -241,14 +263,25 @@ class VerbBilliardsActivity : AppCompatActivity() {
                     } else {
                         repository.getCatalogVerbs(category = "ALL", level = currentLevel)
                             .ifEmpty { repository.getDailyVerbs("ALL") }
+=======
+                            Toast.makeText(this@VerbBilliardsActivity, "¡Aún no tienes errores registrados! Practicando verbos diarios...", Toast.LENGTH_SHORT).show()
+                            repository.getDailyVerbs("ALL")
+                        }
+                    } else {
+                        repository.getDailyVerbs("ALL")
+>>>>>>> Stashed changes
                     }
                 } catch (e: Exception) {
                     emptyList()
                 }
 
+<<<<<<< Updated upstream
                 val targetVerb = if (isErrorMode && candidateVerbs.isNotEmpty()) {
                     candidateVerbs[(roundCount - 1) % candidateVerbs.size]
                 } else if (candidateVerbs.isNotEmpty()) {
+=======
+                val targetVerb = if (candidateVerbs.isNotEmpty()) {
+>>>>>>> Stashed changes
                     candidateVerbs.random()
                 } else {
                     Verb(
@@ -268,6 +301,7 @@ class VerbBilliardsActivity : AppCompatActivity() {
                     getString(R.string.meaning_prompt_format, targetVerb.spanishMeaning)
 
                 val promptQuestion = getQuestionText(targetVerb, currentTense)
+<<<<<<< Updated upstream
                 val prefix = getString(if (isErrorMode) R.string.billiards_prefix_error else R.string.billiards_prefix_question)
                 binding.tvQuestionBanner.text = getString(
                     R.string.billiards_banner_format,
@@ -276,6 +310,10 @@ class VerbBilliardsActivity : AppCompatActivity() {
                     prefix,
                     promptQuestion
                 )
+=======
+                val prefix = if (isErrorMode) "Test de Errores" else "Pregunta"
+                binding.tvQuestionBanner.text = "($roundCount/$MAX_ROUNDS) $prefix · $promptQuestion"
+>>>>>>> Stashed changes
 
                 val correctAnswer = getCorrectAnswer(targetVerb, currentTense)
                 currentCorrectAnswer = correctAnswer
@@ -359,6 +397,7 @@ class VerbBilliardsActivity : AppCompatActivity() {
                 selectedCard.setCardBackgroundColor(
                     ContextCompat.getColor(this, R.color.primary)
                 )
+<<<<<<< Updated upstream
 
                 binding.ivFeedbackIcon.setImageResource(R.drawable.ic_check)
                 binding.ivFeedbackIcon.setColorFilter(Color.parseColor("#22C55E"))
@@ -366,6 +405,16 @@ class VerbBilliardsActivity : AppCompatActivity() {
                 binding.tvFeedbackTitle.setTextColor(Color.parseColor("#22C55E"))
                 binding.cardFeedbackOverlay.setStrokeColor(Color.parseColor("#22C55E"))
                 binding.tvFeedbackBody.text = getString(R.string.phonetic_transition_format, targetVerb.base.uppercase(), correctAnswer)
+=======
+
+                binding.tvFeedbackEmoji.text = "🎯"
+                binding.tvFeedbackTitle.text = getString(R.string.billiards_feedback_correct)
+                binding.tvFeedbackTitle.setTextColor(Color.parseColor("#22C55E"))
+                binding.cardFeedbackOverlay.setStrokeColor(Color.parseColor("#22C55E"))
+                binding.tvFeedbackBody.text = "${targetVerb.base.uppercase()} ➔ $correctAnswer"
+
+                NotificationHelper.showVerbOfDayNotification(this, targetVerb)
+>>>>>>> Stashed changes
             } else {
                 streakCount = 0
                 updateBilliardsHeader()
@@ -373,12 +422,21 @@ class VerbBilliardsActivity : AppCompatActivity() {
                     ContextCompat.getColor(this, R.color.error)
                 )
 
+<<<<<<< Updated upstream
                 binding.ivFeedbackIcon.setImageResource(R.drawable.ic_warning)
                 binding.ivFeedbackIcon.setColorFilter(Color.parseColor("#EF4444"))
                 binding.tvFeedbackTitle.text = getString(R.string.billiards_feedback_incorrect)
                 binding.tvFeedbackTitle.setTextColor(Color.parseColor("#EF4444"))
                 binding.cardFeedbackOverlay.setStrokeColor(Color.parseColor("#EF4444"))
                 binding.tvFeedbackBody.text = getString(R.string.triad_summary_verb_subtitle_format, correctAnswer, selectedText)
+=======
+                binding.tvFeedbackEmoji.text = "❌"
+                binding.tvFeedbackTitle.text = getString(R.string.billiards_feedback_incorrect)
+                binding.tvFeedbackTitle.setTextColor(Color.parseColor("#EF4444"))
+                binding.cardFeedbackOverlay.setStrokeColor(Color.parseColor("#EF4444"))
+                binding.tvFeedbackBody.text =
+                    "Respuesta correcta: $correctAnswer\n(Elegiste $selectedText)"
+>>>>>>> Stashed changes
             }
 
             binding.cardFeedbackOverlay.visibility = View.VISIBLE
@@ -404,6 +462,7 @@ class VerbBilliardsActivity : AppCompatActivity() {
         currentVerb?.let { verb ->
             val promptQuestion = getQuestionText(verb, currentTense)
             val currentRoundDisplay = if (roundCount == 0) 1 else roundCount
+<<<<<<< Updated upstream
             val prefix = getString(if (isErrorMode) R.string.billiards_prefix_error else R.string.billiards_prefix_question)
             binding.tvQuestionBanner.text = getString(
                 R.string.billiards_banner_format,
@@ -412,6 +471,10 @@ class VerbBilliardsActivity : AppCompatActivity() {
                 prefix,
                 promptQuestion
             )
+=======
+            val prefix = if (isErrorMode) "Test de Errores" else "Pregunta"
+            binding.tvQuestionBanner.text = "($currentRoundDisplay/$MAX_ROUNDS) $prefix · $promptQuestion"
+>>>>>>> Stashed changes
         }
     }
 
@@ -420,6 +483,7 @@ class VerbBilliardsActivity : AppCompatActivity() {
         val comboBonus = maxStreakCount * 5
         val totalExp = (scoreCount * 15) + comboBonus
 
+<<<<<<< Updated upstream
         QuickTriadSummaryActivity.launch(
             activity = this,
             gameTitle = getString(R.string.mod_3_title),
@@ -434,5 +498,18 @@ class VerbBilliardsActivity : AppCompatActivity() {
             comboBonus = comboBonus,
             results = resultsList
         )
+=======
+        val intent = Intent(this, QuickTriadSummaryActivity::class.java).apply {
+            putExtra(QuickTriadSummaryActivity.EXTRA_EXP, totalExp)
+            putExtra(QuickTriadSummaryActivity.EXTRA_CORRECT, scoreCount)
+            putExtra(QuickTriadSummaryActivity.EXTRA_TOTAL, MAX_ROUNDS)
+            putExtra(QuickTriadSummaryActivity.EXTRA_MAX_STREAK, maxStreakCount)
+            putExtra(QuickTriadSummaryActivity.EXTRA_TIME_SECONDS, sessionTimeSeconds)
+            putExtra(QuickTriadSummaryActivity.EXTRA_COMBO_BONUS, comboBonus)
+            putExtra(QuickTriadSummaryActivity.EXTRA_RESULTS, resultsList)
+        }
+        startActivity(intent)
+        finish()
+>>>>>>> Stashed changes
     }
 }
