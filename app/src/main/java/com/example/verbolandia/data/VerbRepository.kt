@@ -204,7 +204,7 @@ class VerbRepository(
     }
 
     suspend fun getCatalogVerbs(category: String = "ALL", level: String = "ALL"): List<Verb> = withContext(Dispatchers.IO) {
-        val candidates = dbHelper.getCommonVerbs(500)
+        val candidates = dbHelper.getAllVerbs(500)
         val enriched = enrichVerbs(candidates)
         filterVerbs(enriched, category, level)
     }
@@ -226,7 +226,10 @@ class VerbRepository(
                 else -> true
             }
             val matchesLevel = when (level.uppercase()) {
-                "ALL", "" -> true
+                "ALL", "RANDOM", "" -> true
+                "BASIC", "A1_A2" -> verb.level.equals("A1", ignoreCase = true) || verb.level.equals("A2", ignoreCase = true)
+                "INTERMEDIATE", "B1_B2" -> verb.level.equals("B1", ignoreCase = true) || verb.level.equals("B2", ignoreCase = true)
+                "ADVANCED", "C1_C2" -> verb.level.equals("C1", ignoreCase = true) || verb.level.equals("C2", ignoreCase = true)
                 else -> verb.level.equals(level, ignoreCase = true)
             }
             matchesCategory && matchesLevel
@@ -391,18 +394,16 @@ class VerbRepository(
     }
 
     suspend fun getErrorVerbs(): List<Verb> = withContext(Dispatchers.IO) {
-        val weakList = getWeakOrChallengingVerbs(15)
-        if (weakList.isNotEmpty()) {
-            weakList
+        val stats = userDbHelper.getAllVerbStats()
+        val errorBases = stats
+            .filter { it.attempts > it.correctCount }
+            .sortedByDescending { it.errorRatePercentage }
+            .map { it.base }
+        if (errorBases.isNotEmpty()) {
+            val verbs = dbHelper.getVerbsByBases(errorBases)
+            enrichVerbs(verbs)
         } else {
-            val stats = userDbHelper.getAllVerbStats()
-            val errorBases = stats.filter { it.attempts > it.correctCount || it.mastery < 70 }.map { it.base }
-            if (errorBases.isNotEmpty()) {
-                val verbs = dbHelper.getVerbsByBases(errorBases)
-                enrichVerbs(verbs)
-            } else {
-                emptyList()
-            }
+            emptyList()
         }
     }
 

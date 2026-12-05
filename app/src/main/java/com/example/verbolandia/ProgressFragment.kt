@@ -79,22 +79,23 @@ class ProgressFragment : Fragment() {
 
     private fun setupButtons() {
         binding.btnGenerateTestErrors.setOnClickListener {
-            val summary = viewModel.progressSummary.value
-            val weakVerbsCount = summary.topWeakVerbs.size
+            viewLifecycleOwner.lifecycleScope.launch {
+                val repo = com.example.verbolandia.data.VerbRepository.getInstance(requireContext())
+                val errorVerbs = repo.getErrorVerbs()
+                if (errorVerbs.isEmpty()) {
+                    Snackbar.make(binding.root, R.string.snackbar_no_weak_verbs, Snackbar.LENGTH_SHORT).show()
+                    return@launch
+                }
 
-            val message = if (weakVerbsCount > 0) {
-                getString(R.string.btn_test_subtext_format, weakVerbsCount)
-            } else {
-                getString(R.string.snackbar_generating_test_errors)
+                val message = getString(R.string.btn_test_subtext_format, errorVerbs.size)
+                Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
+
+                // Launch any practice activity at random focused strictly on current error verbs
+                val intent = com.example.verbolandia.util.NotificationHelper
+                    .createRandomPracticeIntent(requireContext(), errorMode = true)
+                    .apply { flags = 0 }
+                startActivity(intent)
             }
-
-            Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
-
-            // Iniciar el quiz adaptativo centrado en errores
-            val intent = android.content.Intent(requireContext(), VerbBilliardsActivity::class.java).apply {
-                putExtra(VerbBilliardsActivity.EXTRA_ERROR_MODE, true)
-            }
-            startActivity(intent)
         }
 
         binding.btnGenerateTestErrors.setOnLongClickListener {

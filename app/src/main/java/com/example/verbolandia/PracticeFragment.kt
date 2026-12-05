@@ -1,21 +1,26 @@
 package com.example.verbolandia
 
+import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.verbolandia.data.VerbRepository
 import com.example.verbolandia.databinding.FragmentPracticeBinding
 import com.example.verbolandia.model.Verb
 import com.example.verbolandia.ui.AppBarHelper
@@ -26,7 +31,9 @@ import com.example.verbolandia.util.NotificationHelper
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 class PracticeFragment : Fragment() {
@@ -36,8 +43,19 @@ class PracticeFragment : Fragment() {
 
     private val viewModel: SharedViewModel by activityViewModels()
 
-    private var selectedLevelMode: String = "BASIC" // "BASIC", "INTERMEDIATE", "ADVANCED"
+    private var selectedLevelMode: String = "BASIC" // "BASIC", "INTERMEDIATE", "ADVANCED", "RANDOM"
     private var dailyGoalTarget: Int = 10
+    private var pendingTestNotification: Boolean = false
+
+    private val notifPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted && pendingTestNotification) {
+                pendingTestNotification = false
+                dispatchSampleStudyNotification()
+            } else {
+                pendingTestNotification = false
+            }
+        }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -90,6 +108,7 @@ class PracticeFragment : Fragment() {
         val prefs = requireContext().getSharedPreferences("practice_prefs", Context.MODE_PRIVATE)
         prefs.edit().putInt("daily_goal_target", goal).apply()
         updateDailyGoalUI()
+        com.example.verbolandia.widget.StreakAppWidgetProvider.updateAllWidgets(requireContext())
         Snackbar.make(binding.root, getString(R.string.toast_goal_updated, goal), Snackbar.LENGTH_SHORT).show()
     }
 
@@ -233,7 +252,17 @@ class PracticeFragment : Fragment() {
 
                             scheduleStudyAlarm(targetCal.timeInMillis)
 
-                            Snackbar.make(binding.root, reminderText, Snackbar.LENGTH_SHORT).show()
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+
+                            Snackbar.make(binding.root, reminderText, Snackbar.LENGTH_LONG)
+                                .setAction(R.string.action_test_notif_now) {
+                                    triggerTestReminderNotification()
+                                }
+                                .show()
                         },
                         hour,
                         minute,
@@ -246,6 +275,34 @@ class PracticeFragment : Fragment() {
                 day
             )
             datePickerDialog.show()
+        }
+    }
+
+    private fun triggerTestReminderNotification() {
+        val ctx = context ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingTestNotification = true
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        dispatchSampleStudyNotification()
+    }
+
+    private fun dispatchSampleStudyNotification() {
+        val appCtx = context?.applicationContext ?: return
+        val goalTarget = dailyGoalTarget
+        viewLifecycleOwner.lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                val summary = VerbRepository.getInstance(appCtx).getProgressSummary()
+                val remaining = (goalTarget - summary.todayCompletedCount).coerceAtLeast(1)
+                NotificationHelper.showStreakAtRiskNotification(
+                    context = appCtx,
+                    streakDays = summary.currentStreakDays,
+                    remainingVerbs = remaining
+                )
+            }
         }
     }
 
@@ -292,20 +349,16 @@ class PracticeFragment : Fragment() {
     private fun setupPracticeModalities() {
         binding.cardReinforcement.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            val intent = Intent(requireContext(), ReinforcementBatteryActivity::class.java)
+            val intent = Intent(requireContext(), ReinforcementBatteryActivity::class.java).apply {
+                putExtra(ReinforcementBatteryActivity.EXTRA_LEVEL, mapSelectedLevelParam())
+            }
             startActivity(intent)
         }
 
         binding.cardModality1.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             val intent = Intent(requireContext(), QuickTriadActivity::class.java).apply {
-                val levelParam = when (selectedLevelMode) {
-                    "BASIC" -> "A1"
-                    "INTERMEDIATE" -> "B1"
-                    "ADVANCED" -> "C1"
-                    else -> "ALL"
-                }
-                putExtra(QuickTriadActivity.EXTRA_LEVEL, levelParam)
+                putExtra(QuickTriadActivity.EXTRA_LEVEL, mapSelectedLevelParam())
             }
             startActivity(intent)
         }
@@ -313,13 +366,7 @@ class PracticeFragment : Fragment() {
         binding.cardModality2.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             val intent = Intent(requireContext(), CrosswordActivity::class.java).apply {
-                val levelParam = when (selectedLevelMode) {
-                    "BASIC" -> "A1"
-                    "INTERMEDIATE" -> "B1"
-                    "ADVANCED" -> "C1"
-                    else -> "ALL"
-                }
-                putExtra(CrosswordActivity.EXTRA_LEVEL, levelParam)
+                putExtra(CrosswordActivity.EXTRA_LEVEL, mapSelectedLevelParam())
             }
             startActivity(intent)
         }
@@ -327,13 +374,7 @@ class PracticeFragment : Fragment() {
         binding.cardModality3.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             val intent = Intent(requireContext(), WordSearchActivity::class.java).apply {
-                val levelParam = when (selectedLevelMode) {
-                    "BASIC" -> "A1"
-                    "INTERMEDIATE" -> "B1"
-                    "ADVANCED" -> "C1"
-                    else -> "ALL"
-                }
-                putExtra(WordSearchActivity.EXTRA_LEVEL, levelParam)
+                putExtra(WordSearchActivity.EXTRA_LEVEL, mapSelectedLevelParam())
             }
             startActivity(intent)
         }
@@ -341,21 +382,27 @@ class PracticeFragment : Fragment() {
         binding.cardModality4.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             val intent = Intent(requireContext(), GrammarMemoryActivity::class.java).apply {
-                val levelParam = when (selectedLevelMode) {
-                    "BASIC" -> "A1"
-                    "INTERMEDIATE" -> "B1"
-                    "ADVANCED" -> "C1"
-                    else -> "ALL"
-                }
-                putExtra(GrammarMemoryActivity.EXTRA_LEVEL, levelParam)
+                putExtra(GrammarMemoryActivity.EXTRA_LEVEL, mapSelectedLevelParam())
             }
             startActivity(intent)
         }
 
         binding.cardModality5.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            val intent = Intent(requireContext(), VerbBilliardsActivity::class.java)
+            val intent = Intent(requireContext(), VerbBilliardsActivity::class.java).apply {
+                putExtra(VerbBilliardsActivity.EXTRA_LEVEL, mapSelectedLevelParam())
+            }
             startActivity(intent)
+        }
+    }
+
+    private fun mapSelectedLevelParam(): String {
+        return when (selectedLevelMode) {
+            "BASIC" -> "BASIC"
+            "INTERMEDIATE" -> "INTERMEDIATE"
+            "ADVANCED" -> "ADVANCED"
+            "RANDOM" -> "RANDOM"
+            else -> "ALL"
         }
     }
 
@@ -402,23 +449,12 @@ class PracticeFragment : Fragment() {
                 viewModel.recordPracticeAttempt(targetVerb.base, isCorrect, modalityName)
 
                 val msg = if (isCorrect) {
-                    try {
-                        NotificationHelper.showVerbOfDayNotification(requireContext(), targetVerb)
-                    } catch (_: Exception) {
-                    }
                     getString(R.string.quiz_success_format, targetVerb.base, correctAnswer)
                 } else {
                     getString(R.string.quiz_error_format, targetVerb.base, correctAnswer)
                 }
 
-                Snackbar.make(binding.root, msg, Snackbar.LENGTH_LONG)
-                    .setAction(getString(R.string.action_notification)) {
-                        try {
-                            NotificationHelper.showVerbOfDayNotification(requireContext(), targetVerb)
-                        } catch (_: Exception) {
-                        }
-                    }
-                    .show()
+                Snackbar.make(binding.root, msg, Snackbar.LENGTH_LONG).show()
             }
             .setNegativeButton(R.string.dialog_cancel, null)
             .show()

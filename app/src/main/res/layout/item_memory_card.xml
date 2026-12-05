@@ -5,15 +5,15 @@
     android:id="@+id/cardRoot"
     android:layout_width="match_parent"
     android:layout_height="96dp"
-    android:layout_margin="4dp"
+    android:layout_margin="5dp"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
     app:cardBackgroundColor="?attr/colorSurfaceContainerLowest"
-    app:cardCornerRadius="@dimen/rounded_md"
-    app:cardElevation="2dp"
+    app:cardCornerRadius="8dp"
+    app:cardElevation="0dp"
     app:strokeColor="?attr/colorOutlineVariant"
-    app:strokeWidth="1.5dp">
+    app:strokeWidth="1dp">
 
     <!-- Container for Flip Animation -->
     <FrameLayout
@@ -46,7 +46,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@drawable/bg_memory_card_front"
-            android:padding="4dp"
+            android:padding="6dp"
             android:visibility="gone">
 
             <TextView

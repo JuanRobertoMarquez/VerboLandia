@@ -19,15 +19,15 @@ class AuthValidatorTest {
     }
 
     @Test
-    fun `isValidPassword requires at least 6 characters`() {
+    fun `isValidPassword requires at least 8 characters`() {
         assertFalse(AuthValidator.isValidPassword(""))
-        assertFalse(AuthValidator.isValidPassword("12345"))
-        assertTrue(AuthValidator.isValidPassword("123456"))
+        assertFalse(AuthValidator.isValidPassword("1234567"))
+        assertTrue(AuthValidator.isValidPassword("12345678"))
     }
 
     @Test
-    fun `isValidPhone requires at least 7 digits`() {
-        assertFalse(AuthValidator.isValidPhone("123456"))
+    fun `isValidPhone requires at least 10 digits`() {
+        assertFalse(AuthValidator.isValidPhone("123456789"))
         assertTrue(AuthValidator.isValidPhone("55 1234-5678"))
     }
 
@@ -35,35 +35,35 @@ class AuthValidatorTest {
     fun `validateLogin returns specific error or null when valid`() {
         assertEquals(
             AuthValidator.ErrorType.INVALID_EMAIL,
-            AuthValidator.validateLogin("bad", "123456")
+            AuthValidator.validateLogin("bad", "12345678")
         )
         assertEquals(
             AuthValidator.ErrorType.SHORT_PASSWORD,
-            AuthValidator.validateLogin("gael@ipn.mx", "123")
+            AuthValidator.validateLogin("gael@ipn.mx", "1234567")
         )
-        assertNull(AuthValidator.validateLogin("gael@ipn.mx", "123456"))
+        assertNull(AuthValidator.validateLogin("gael@ipn.mx", "12345678"))
     }
 
     @Test
     fun `validateSignup validates all fields in order`() {
         assertEquals(
             AuthValidator.ErrorType.EMPTY_NAME,
-            AuthValidator.validateSignup("", "CDMX", "Mexico", "5512345678", "gael@ipn.mx", "123456")
+            AuthValidator.validateSignup("", "CDMX", "Mexico", "5512345678", "gael@ipn.mx", "12345678")
         )
         assertEquals(
             AuthValidator.ErrorType.EMPTY_CITY,
-            AuthValidator.validateSignup("Gael", "", "Mexico", "5512345678", "gael@ipn.mx", "123456")
+            AuthValidator.validateSignup("Gael", "", "Mexico", "5512345678", "gael@ipn.mx", "12345678")
         )
         assertEquals(
             AuthValidator.ErrorType.EMPTY_COUNTRY,
-            AuthValidator.validateSignup("Gael", "CDMX", "", "5512345678", "gael@ipn.mx", "123456")
+            AuthValidator.validateSignup("Gael", "CDMX", "", "5512345678", "gael@ipn.mx", "12345678")
         )
         assertEquals(
             AuthValidator.ErrorType.INVALID_PHONE,
-            AuthValidator.validateSignup("Gael", "CDMX", "Mexico", "123", "gael@ipn.mx", "123456")
+            AuthValidator.validateSignup("Gael", "CDMX", "Mexico", "123456789", "gael@ipn.mx", "12345678")
         )
         assertNull(
-            AuthValidator.validateSignup("Gael", "CDMX", "Mexico", "5512345678", "gael@ipn.mx", "123456")
+            AuthValidator.validateSignup("Gael", "CDMX", "Mexico", "5512345678", "gael@ipn.mx", "12345678")
         )
     }
 }

@@ -1,54 +1,61 @@
 package com.example.verbolandia
 
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.view.HapticFeedbackConstants
-import android.view.View
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.verbolandia.adapter.BatteryCardAdapter
 import com.example.verbolandia.adapter.BatteryCardItem
 import com.example.verbolandia.data.VerbRepository
 import com.example.verbolandia.databinding.ActivityReinforcementBatteryBinding
+import com.example.verbolandia.model.TriadVerbResult
 import com.example.verbolandia.model.Verb
 import com.example.verbolandia.util.AudioSpeaker
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 class ReinforcementBatteryActivity : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_LEVEL = "extra_level"
+        const val EXTRA_ERROR_MODE = "extra_error_mode"
+        private const val TOTAL_CARDS = 18
+        private const val VISIBLE_HAND_SIZE = 6
+        private const val SESSION_DURATION_MS = 180_000L
+    }
 
     private lateinit var binding: ActivityReinforcementBatteryBinding
     private lateinit var verbRepo: VerbRepository
     private lateinit var cardAdapter: BatteryCardAdapter
 
-    private var targetVerbs: List<Verb> = emptyList()
-    private var allCatalogVerbs: List<Verb> = emptyList()
-    private var currentVerbIndex = 0
+    private var currentLevel: String = "ALL"
+    private var isErrorMode: Boolean = false
 
-    // Round state: V2 and V3 status
-    private var isV2Filled = false
-    private var isV3Filled = false
+    private val drawQueue = ArrayDeque<BatteryCardItem>()
+    private val allDeckItems = mutableListOf<BatteryCardItem>()
+    private val sessionResults = ArrayList<TriadVerbResult>()
 
-    // Currently focused container slot (2 = V2 Pasado, 3 = V3 Participio)
-    private var selectedSlot = 2
-
+    private var selectedSlot: Int? = null // 1 = V1, 2 = V2, 3 = V3
+    private var placedCount = 0
+    private var v1Placed = 0
+    private var v2Placed = 0
+    private var v3Placed = 0
     private var comboCount = 0
-    private var completedTriads = 0
-    private var hintsRemaining = 3
+    private var maxComboCount = 0
 
     private var timer: CountDownTimer? = null
-    private var timeRemainingMs = 180_000L // 3 minutes
+    private var timeRemainingMs = SESSION_DURATION_MS
+    private var sessionStartTimeMs = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,37 +70,38 @@ class ReinforcementBatteryActivity : AppCompatActivity() {
         }
 
         verbRepo = VerbRepository.getInstance(this)
+        currentLevel = intent.getStringExtra(EXTRA_LEVEL) ?: "ALL"
+        isErrorMode = intent.getBooleanExtra(EXTRA_ERROR_MODE, false)
         AudioSpeaker.init(this)
 
         setupUI()
         setupListeners()
-        setupBackHandler()
-        loadVerbsAndStart()
+        loadSolitaireDeck()
     }
 
     private fun setupUI() {
         cardAdapter = BatteryCardAdapter { item, position ->
-            handleCardSelected(item, position)
+            handleCardTapped(item, position)
         }
 
         binding.rvOptionCards.apply {
             layoutManager = GridLayoutManager(this@ReinforcementBatteryActivity, 2)
             adapter = cardAdapter
+            itemAnimator = null
         }
 
-        // Dynamically compute item height so the 3 rows fill the vertical space
         binding.rvOptionCards.post {
             updateOptionCardHeights()
         }
 
-        binding.chipStreak.text = getString(R.string.battery_streak_short_format, comboCount)
-        updateHintsButtonText()
+        updateHeaderAndCounters()
+        updateContainerHighlights()
     }
 
     private fun updateOptionCardHeights() {
         val totalHeight = binding.rvOptionCards.height
         if (totalHeight > 0) {
-            val marginPx = (resources.displayMetrics.density * 6).toInt()
+            val marginPx = (resources.displayMetrics.density * 10).toInt()
             val calculatedHeight = (totalHeight / 3) - marginPx
             if (calculatedHeight > 0) {
                 cardAdapter.updateItemHeight(calculatedHeight)
@@ -102,130 +110,210 @@ class ReinforcementBatteryActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
+        // Direct exit without warning dialog per user request
         binding.btnClose.setOnClickListener {
-            showQuitConfirmationDialog()
+            finish()
         }
 
-        binding.btnSpeaker.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            getCurrentVerb()?.let { verb ->
-                AudioSpeaker.speak(this, verb.base, it)
-            }
-        }
-
-        binding.btnMnemonicHint.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            showMnemonicHint()
-        }
-
-        // Tap on Capsule 2 to select V2 as the active target
-        binding.capsule2.setOnClickListener {
-            if (!isV2Filled) {
-                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                selectedSlot = 2
-                updateSlotSelectionUI()
-            }
-        }
-
-        // Tap on Capsule 3 to select V3 as the active target
-        binding.capsule3.setOnClickListener {
-            if (!isV3Filled) {
-                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                selectedSlot = 3
-                updateSlotSelectionUI()
-            }
-        }
+        binding.capsule1.setOnClickListener { handleContainerTapped(1, it) }
+        binding.capsule2.setOnClickListener { handleContainerTapped(2, it) }
+        binding.capsule3.setOnClickListener { handleContainerTapped(3, it) }
     }
 
-    private fun updateSlotSelectionUI() {
-        val primaryColor = ContextCompat.getColor(this, R.color.primary)
-        val outlineColor = ContextCompat.getColor(this, R.color.outline_variant)
-        val onSurfaceVariant = ContextCompat.getColor(this, R.color.on_surface_variant)
-
-        // Capsule 2 (V2 Pasado)
-        if (!isV2Filled) {
-            if (selectedSlot == 2) {
-                binding.capsule2.strokeColor = primaryColor
-                binding.capsule2.strokeWidth = dpToPx(2.5f)
-                binding.capsule2.cardElevation = dpToPx(3f).toFloat()
-                binding.boxV2.background = ContextCompat.getDrawable(this, R.drawable.bg_triad_slot_active)
-                binding.ivV2SlotIcon.visibility = View.VISIBLE
-                binding.ivV2SlotIcon.setImageResource(R.drawable.ic_arrow_downward)
-                binding.ivV2SlotIcon.imageTintList = ColorStateList.valueOf(primaryColor)
-                binding.tvV2SlotText.text = getString(R.string.battery_insert_v2)
-                binding.tvV2SlotText.setTextColor(primaryColor)
-                binding.tvV2SlotSubtext.text = getString(R.string.battery_slot_selected)
-                binding.tvV2SlotSubtext.setTextColor(primaryColor)
-            } else {
-                binding.capsule2.strokeColor = outlineColor
-                binding.capsule2.strokeWidth = dpToPx(1f)
-                binding.capsule2.cardElevation = dpToPx(0f).toFloat()
-                binding.boxV2.background = ContextCompat.getDrawable(this, R.drawable.bg_triad_slot_normal)
-                binding.ivV2SlotIcon.visibility = View.VISIBLE
-                binding.ivV2SlotIcon.setImageResource(R.drawable.ic_arrow_downward)
-                binding.ivV2SlotIcon.imageTintList = ColorStateList.valueOf(onSurfaceVariant)
-                binding.tvV2SlotText.text = getString(R.string.battery_v2_placeholder)
-                binding.tvV2SlotText.setTextColor(onSurfaceVariant)
-                binding.tvV2SlotSubtext.text = getString(R.string.battery_slot_tap_to_select)
-                binding.tvV2SlotSubtext.setTextColor(onSurfaceVariant)
-            }
-        }
-
-        // Capsule 3 (V3 Participio)
-        if (!isV3Filled) {
-            if (selectedSlot == 3) {
-                binding.capsule3.strokeColor = primaryColor
-                binding.capsule3.strokeWidth = dpToPx(2.5f)
-                binding.capsule3.cardElevation = dpToPx(3f).toFloat()
-                binding.boxV3.background = ContextCompat.getDrawable(this, R.drawable.bg_triad_slot_active)
-                binding.ivV3SlotIcon.visibility = View.VISIBLE
-                binding.ivV3SlotIcon.setImageResource(R.drawable.ic_arrow_downward)
-                binding.ivV3SlotIcon.imageTintList = ColorStateList.valueOf(primaryColor)
-                binding.tvV3SlotText.text = getString(R.string.battery_insert_v3)
-                binding.tvV3SlotText.setTextColor(primaryColor)
-                binding.tvV3SlotSubtext.text = getString(R.string.battery_slot_selected)
-                binding.tvV3SlotSubtext.setTextColor(primaryColor)
-            } else {
-                binding.capsule3.strokeColor = outlineColor
-                binding.capsule3.strokeWidth = dpToPx(1f)
-                binding.capsule3.cardElevation = dpToPx(0f).toFloat()
-                binding.boxV3.background = ContextCompat.getDrawable(this, R.drawable.bg_triad_slot_normal)
-                binding.ivV3SlotIcon.visibility = View.VISIBLE
-                binding.ivV3SlotIcon.setImageResource(R.drawable.ic_arrow_downward)
-                binding.ivV3SlotIcon.imageTintList = ColorStateList.valueOf(onSurfaceVariant)
-                binding.tvV3SlotText.text = getString(R.string.battery_v3_placeholder)
-                binding.tvV3SlotText.setTextColor(onSurfaceVariant)
-                binding.tvV3SlotSubtext.text = getString(R.string.battery_slot_tap_to_select)
-                binding.tvV3SlotSubtext.setTextColor(onSurfaceVariant)
-            }
-        }
-    }
-
-    private fun setupBackHandler() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                showQuitConfirmationDialog()
-            }
-        })
-    }
-
-    private fun loadVerbsAndStart() {
+    private fun loadSolitaireDeck() {
         lifecycleScope.launch {
-            val weakVerbs = verbRepo.getWeakOrChallengingVerbs(5)
-            val catalog = verbRepo.getCatalogVerbs()
-
-            withContext(Dispatchers.Main) {
-                targetVerbs = weakVerbs
-                allCatalogVerbs = catalog
-
-                if (targetVerbs.isEmpty()) {
-                    showNoVerbsDialog()
+            val deck = withContext(Dispatchers.IO) {
+                if (isErrorMode) {
+                    val errorVerbs = verbRepo.getErrorVerbs().shuffled()
+                    val errorItems = mutableListOf<BatteryCardItem>()
+                    var idx = 0
+                    for (verb in errorVerbs) {
+                        val candidateForms = linkedMapOf<String, Pair<String, Int>>()
+                        candidateForms.putIfAbsent(verb.base.lowercase(), verb.base to 1)
+                        candidateForms.putIfAbsent(verb.past.lowercase(), verb.past to 2)
+                        candidateForms.putIfAbsent(verb.pastParticiple.lowercase(), verb.pastParticiple to 3)
+                        for ((word, tense) in candidateForms.values.shuffled()) {
+                            if (errorItems.size >= TOTAL_CARDS) break
+                            errorItems.add(
+                                BatteryCardItem(
+                                    id = "sol_err_${idx++}_${verb.base}",
+                                    verb = verb,
+                                    word = word,
+                                    targetTense = tense
+                                )
+                            )
+                        }
+                        if (errorItems.size >= TOTAL_CARDS) break
+                    }
+                    errorItems.shuffled()
                 } else {
-                    startTimer()
-                    loadCurrentVerbRound()
+                    val allVerbs = verbRepo.getCatalogVerbs(category = "ALL", level = currentLevel)
+                    // Prefer verbs with 3 unambiguously distinct forms (V1 != V2 != V3)
+                    val unambiguous = allVerbs.filter {
+                        !it.base.equals(it.past, ignoreCase = true) &&
+                            !it.past.equals(it.pastParticiple, ignoreCase = true) &&
+                            !it.base.equals(it.pastParticiple, ignoreCase = true)
+                    }.shuffled()
+
+                    val selectedVerbs = if (unambiguous.size >= TOTAL_CARDS) {
+                        unambiguous.take(TOTAL_CARDS)
+                    } else {
+                        (unambiguous + allVerbs.filterNot { u -> unambiguous.any { it.base == u.base } }.shuffled())
+                            .take(TOTAL_CARDS)
+                    }
+
+                    // Assign balanced tenses across up to 18 distinct verbs
+                    val count = selectedVerbs.size
+                    val tenseAssignments = (0 until count).map { (it % 3) + 1 }.shuffled()
+                    selectedVerbs.zip(tenseAssignments).mapIndexed { index, (verb, tense) ->
+                        val word = when (tense) {
+                            1 -> verb.base
+                            2 -> verb.past
+                            else -> verb.pastParticiple
+                        }
+                        BatteryCardItem(
+                            id = "sol_${index}_${verb.base}",
+                            verb = verb,
+                            word = word,
+                            targetTense = tense
+                        )
+                    }.shuffled()
                 }
             }
+
+            if (deck.isEmpty()) {
+                finish()
+                return@launch
+            }
+
+            allDeckItems.clear()
+            allDeckItems.addAll(deck)
+            drawQueue.clear()
+
+            val initialHand = deck.take(VISIBLE_HAND_SIZE)
+            deck.drop(VISIBLE_HAND_SIZE).forEach { drawQueue.addLast(it) }
+
+            binding.progressBattery.max = deck.size
+            cardAdapter.submitList(initialHand)
+            binding.rvOptionCards.post { updateOptionCardHeights() }
+
+            sessionStartTimeMs = System.currentTimeMillis()
+            startTimer()
+            updateHeaderAndCounters()
         }
+    }
+
+    private fun handleCardTapped(item: BatteryCardItem, position: Int) {
+        if (position == RecyclerView.NO_POSITION || item.isEmptySlot) return
+
+        val activeContainer = selectedSlot
+        if (activeContainer != null) {
+            attemptPlacement(item, position, activeContainer)
+        } else {
+            val nextSelection = if (cardAdapter.getSelectedPosition() == position) {
+                RecyclerView.NO_POSITION
+            } else {
+                position
+            }
+            cardAdapter.setSelectedPosition(nextSelection)
+        }
+    }
+
+    private fun handleContainerTapped(tenseSlot: Int, view: android.view.View) {
+        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        val selectedItem = cardAdapter.getSelectedItem()
+        val selectedPos = cardAdapter.getSelectedPosition()
+
+        if (selectedItem != null && selectedPos != RecyclerView.NO_POSITION) {
+            attemptPlacement(selectedItem, selectedPos, tenseSlot)
+        } else {
+            selectedSlot = if (selectedSlot == tenseSlot) null else tenseSlot
+            updateContainerHighlights()
+        }
+    }
+
+    private fun attemptPlacement(item: BatteryCardItem, position: Int, targetContainer: Int) {
+        if (item.targetTense == targetContainer) {
+            // Correct placement!
+            placedCount++
+            comboCount++
+            maxComboCount = maxOf(maxComboCount, comboCount)
+
+            when (targetContainer) {
+                1 -> v1Placed++
+                2 -> v2Placed++
+                3 -> v3Placed++
+            }
+
+            // Speak verb pronunciation upon placing in the right container
+            AudioSpeaker.speak(this, item.word)
+
+            sessionResults.add(
+                TriadVerbResult(
+                    verb = item.verb,
+                    isCorrect = !item.hadError
+                )
+            )
+
+            lifecycleScope.launch(Dispatchers.IO) {
+                verbRepo.recordPracticeAttempt(item.verb.base, !item.hadError, "Batería de refuerzo")
+            }
+
+            // Draw the next card immediately underneath this slot
+            val nextCard = if (drawQueue.isNotEmpty()) drawQueue.removeFirst() else null
+            cardAdapter.replaceAt(position, nextCard)
+            cardAdapter.setSelectedPosition(RecyclerView.NO_POSITION)
+
+            updateHeaderAndCounters()
+
+            if (placedCount >= allDeckItems.size) {
+                timer?.cancel()
+                launchSummaryScreen()
+            }
+        } else {
+            // Wrong container
+            item.hadError = true
+            comboCount = 0
+            updateHeaderAndCounters()
+
+            val holder = binding.rvOptionCards.findViewHolderForAdapterPosition(position)
+                as? BatteryCardAdapter.ViewHolder
+            holder?.shakeAndHighlightError()
+
+            lifecycleScope.launch(Dispatchers.IO) {
+                verbRepo.recordPracticeAttempt(item.verb.base, false, "Batería de refuerzo")
+            }
+
+            Snackbar.make(binding.root, R.string.battery_solitaire_wrong_slot, Snackbar.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun updateContainerHighlights() {
+        val primaryColor = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, 0)
+        val outlineColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, 0)
+        val surfaceLow = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow, 0)
+        val surfaceHigh = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh, 0)
+
+        fun styleCard(card: MaterialCardView, isSelected: Boolean) {
+            card.strokeColor = if (isSelected) primaryColor else outlineColor
+            card.strokeWidth = dpToPx(if (isSelected) 2.5f else 1.5f)
+            card.setCardBackgroundColor(if (isSelected) surfaceHigh else surfaceLow)
+        }
+
+        styleCard(binding.capsule1, selectedSlot == 1)
+        styleCard(binding.capsule2, selectedSlot == 2)
+        styleCard(binding.capsule3, selectedSlot == 3)
+    }
+
+    private fun updateHeaderAndCounters() {
+        val total = if (allDeckItems.isNotEmpty()) allDeckItems.size else TOTAL_CARDS
+        binding.tvProgressSubtitle.text = getString(R.string.battery_solitaire_subtitle_format, placedCount, total)
+        binding.progressBattery.setProgressCompat(placedCount, true)
+        binding.chipStreak.text = getString(R.string.triad_streak_format, comboCount)
+
+        binding.tvV1Count.text = getString(R.string.battery_solitaire_count_format, v1Placed)
+        binding.tvV2Count.text = getString(R.string.battery_solitaire_count_format, v2Placed)
+        binding.tvV3Count.text = getString(R.string.battery_solitaire_count_format, v3Placed)
     }
 
     private fun startTimer() {
@@ -240,392 +328,38 @@ class ReinforcementBatteryActivity : AppCompatActivity() {
 
             override fun onFinish() {
                 binding.chipTimer.text = getString(R.string.battery_timer_format, 0, 0)
-                showTimeoutDialog()
+                // Record remaining unplaced cards as needing review
+                for (card in allDeckItems) {
+                    if (sessionResults.none { it.verb.base.equals(card.verb.base, ignoreCase = true) }) {
+                        sessionResults.add(TriadVerbResult(verb = card.verb, isCorrect = false))
+                    }
+                }
+                launchSummaryScreen()
             }
         }.start()
     }
 
-    private fun getCurrentVerb(): Verb? {
-        return if (targetVerbs.isNotEmpty() && currentVerbIndex < targetVerbs.size) {
-            targetVerbs[currentVerbIndex]
-        } else null
-    }
+    private fun launchSummaryScreen() {
+        val elapsedSec = maxOf(1, ((System.currentTimeMillis() - sessionStartTimeMs) / 1000).toInt())
+        val correctCount = sessionResults.count { it.isCorrect }
+        val totalCount = allDeckItems.size.coerceAtLeast(1)
+        val comboBonus = maxComboCount * 5
+        val totalExp = (correctCount * 10) + comboBonus
 
-    private fun loadCurrentVerbRound() {
-        val verb = getCurrentVerb() ?: return
-
-        isV2Filled = false
-        isV3Filled = false
-        selectedSlot = 2
-
-        // Top progress count
-        binding.chipProgressCount.text = getString(
-            R.string.battery_round_progress_format,
-            currentVerbIndex + 1,
-            targetVerbs.size
+        QuickTriadSummaryActivity.launch(
+            activity = this,
+            gameTitle = getString(R.string.reinforcement_title),
+            retryClassName = ReinforcementBatteryActivity::class.java.name,
+            retryLevel = currentLevel,
+            retryErrorMode = isErrorMode,
+            exp = totalExp,
+            correct = correctCount,
+            total = totalCount,
+            maxStreak = maxComboCount,
+            timeSeconds = elapsedSec,
+            comboBonus = comboBonus,
+            results = sessionResults
         )
-
-        // Target Verb Card
-        binding.badgeVerbType.text = if (verb.isIrregular) getString(R.string.badge_irregular) else getString(R.string.badge_regular)
-        binding.badgeVerbLevel.text = getString(R.string.battery_badge_level_format, verb.level.uppercase(Locale.ROOT))
-        binding.tvTargetVerbBase.text = verb.base.uppercase(Locale.ROOT)
-        binding.tvTargetSpanish.text = verb.spanishMeaning
-
-        // Reset Containers UI
-        resetContainersUI(verb)
-
-        // Generate Conveyor Cards without distinctBy so identical V2/V3 (found/found) both exist
-        val cards = generateConveyorCards(verb)
-        cardAdapter.submitList(cards)
-
-        binding.rvOptionCards.post {
-            updateOptionCardHeights()
-        }
-
-        // Pronounce base verb
-        AudioSpeaker.speak(this, verb.base, binding.btnSpeaker)
-    }
-
-    private fun resetContainersUI(verb: Verb) {
-        // Container 1 (V1 Base - preloaded, centered)
-        binding.tvV1Word.text = verb.base
-        binding.tvV1Ipa.text = verb.ipaBase.ifBlank { "/${verb.base}/" }
-        binding.ivV1Status.visibility = View.VISIBLE
-        binding.ivV1Status.setImageResource(R.drawable.ic_check)
-        binding.ivV1Status.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.success))
-
-        // Update selection UI for containers 2 and 3
-        selectedSlot = 2
-        updateSlotSelectionUI()
-    }
-
-    private fun generateConveyorCards(verb: Verb): List<BatteryCardItem> {
-        val list = mutableListOf<BatteryCardItem>()
-
-        // 1. Correct V2 Pasado Card
-        list.add(
-            BatteryCardItem(
-                id = "v2_${verb.past}_${System.currentTimeMillis()}_1",
-                word = verb.past,
-                ipa = verb.ipaPast.ifBlank { "/${verb.past}/" },
-                tag = "Pasado",
-                role = "Pasado Simple",
-                targetTense = 2
-            )
-        )
-
-        // 2. Correct V3 Participio Card (Unique ID even if verb.past == verb.pastParticiple!)
-        list.add(
-            BatteryCardItem(
-                id = "v3_${verb.pastParticiple}_${System.currentTimeMillis()}_2",
-                word = verb.pastParticiple,
-                ipa = verb.ipaParticiple.ifBlank { "/${verb.pastParticiple}/" },
-                tag = "Participio",
-                role = "Participio",
-                targetTense = 3
-            )
-        )
-
-        // 3. Morphological Trap (-ed for irregulars, -en for regulars)
-        if (verb.isIrregular) {
-            val trapWord = if (verb.base.endsWith("e", true)) "${verb.base}d" else "${verb.base}ed"
-            list.add(
-                BatteryCardItem(
-                    id = "trap_ed_${verb.base}",
-                    word = trapWord,
-                    ipa = "/$trapWord/",
-                    tag = "Trampa",
-                    role = "Trampa Morfológica",
-                    isTrap = true,
-                    trapReason = getString(R.string.battery_circuit_error_trap_format, trapWord, verb.base, verb.past),
-                    targetTense = 0
-                )
-            )
-        } else {
-            val trapWord = "${verb.base}en"
-            list.add(
-                BatteryCardItem(
-                    id = "trap_en_${verb.base}",
-                    word = trapWord,
-                    ipa = "/$trapWord/",
-                    tag = "Trampa",
-                    role = "Trampa -en",
-                    isTrap = true,
-                    trapReason = getString(R.string.battery_circuit_error_trap_regular, verb.base),
-                    targetTense = 0
-                )
-            )
-        }
-
-        // 4. Gerund form
-        list.add(
-            BatteryCardItem(
-                id = "gerund_${verb.gerund}",
-                word = verb.gerund,
-                ipa = "/${verb.gerund}/",
-                tag = "Gerundio",
-                role = "Gerundio",
-                trapReason = getString(R.string.battery_circuit_error_gerund),
-                targetTense = 0
-            )
-        )
-
-        // 5. False irregular vowel / alternative form
-        val altWord = if (verb.isIrregular && !verb.past.equals(verb.pastParticiple, ignoreCase = true)) {
-            "${verb.past}n"
-        } else {
-            "${verb.base}s"
-        }
-        list.add(
-            BatteryCardItem(
-                id = "alt_$altWord",
-                word = altWord,
-                ipa = "/$altWord/",
-                tag = "Alterna",
-                role = "Forma Alterna",
-                isTrap = true,
-                trapReason = getString(R.string.battery_circuit_error_alternative),
-                targetTense = 0
-            )
-        )
-
-        // 6. Real lexical distractor from other catalog verbs
-        val distractorVerb = allCatalogVerbs
-            .filter { !it.base.equals(verb.base, ignoreCase = true) && !it.past.equals(verb.past, ignoreCase = true) }
-            .shuffled()
-            .firstOrNull()
-
-        if (distractorVerb != null) {
-            val distWord = if (distractorVerb.isIrregular) distractorVerb.past else distractorVerb.pastParticiple
-            list.add(
-                BatteryCardItem(
-                    id = "dist_$distWord",
-                    word = distWord,
-                    ipa = distractorVerb.ipaPast.ifBlank { "/$distWord/" },
-                    tag = "Distractor",
-                    role = "Distractor Léxico",
-                    trapReason = getString(R.string.battery_circuit_error_distractor_format, distWord, distractorVerb.base),
-                    targetTense = 0
-                )
-            )
-        }
-
-        return list.shuffled()
-    }
-
-    /**
-     * Handles card click (Tap). Places word in the CURRENTLY SELECTED CONTAINER (selectedSlot).
-     * If correct, fills that container and automatically advances selectedSlot to the remaining empty container.
-     */
-    private fun handleCardSelected(item: BatteryCardItem, position: Int) {
-        val verb = getCurrentVerb() ?: return
-
-        if (selectedSlot == 2) {
-            val matchesV2 = item.word.equals(verb.past, ignoreCase = true)
-            if (matchesV2) {
-                fillV2Container(item)
-                if (!isV3Filled) {
-                    selectedSlot = 3
-                    updateSlotSelectionUI()
-                }
-                checkRoundCompletion(verb)
-            } else {
-                handleErrorCard(item, position, verb)
-            }
-        } else if (selectedSlot == 3) {
-            val matchesV3 = item.word.equals(verb.pastParticiple, ignoreCase = true)
-            if (matchesV3) {
-                fillV3Container(item)
-                if (!isV2Filled) {
-                    selectedSlot = 2
-                    updateSlotSelectionUI()
-                }
-                checkRoundCompletion(verb)
-            } else {
-                handleErrorCard(item, position, verb)
-            }
-        }
-    }
-
-    private fun fillV2Container(item: BatteryCardItem) {
-        isV2Filled = true
-        cardAdapter.markUsedById(item.id)
-
-        val primaryColor = ContextCompat.getColor(this, R.color.primary)
-        binding.capsule2.strokeColor = primaryColor
-        binding.capsule2.strokeWidth = dpToPx(1.5f)
-        binding.capsule2.cardElevation = dpToPx(1f).toFloat()
-        binding.boxV2.background = ContextCompat.getDrawable(this, R.drawable.bg_triad_slot_completed)
-
-        binding.ivV2SlotIcon.visibility = View.VISIBLE
-        binding.ivV2SlotIcon.setImageResource(R.drawable.ic_check)
-        binding.ivV2SlotIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.success))
-
-        binding.tvV2SlotText.text = item.word
-        binding.tvV2SlotText.setTextColor(primaryColor)
-        binding.tvV2SlotText.textSize = 17f
-
-        binding.tvV2SlotSubtext.text = item.ipa
-        binding.tvV2SlotSubtext.setTextColor(ContextCompat.getColor(this, R.color.on_surface_variant))
-
-        AudioSpeaker.speak(this, item.word, binding.capsule2)
-    }
-
-    private fun fillV3Container(item: BatteryCardItem) {
-        isV3Filled = true
-        cardAdapter.markUsedById(item.id)
-
-        val primaryColor = ContextCompat.getColor(this, R.color.primary)
-        binding.capsule3.strokeColor = primaryColor
-        binding.capsule3.strokeWidth = dpToPx(1.5f)
-        binding.capsule3.cardElevation = dpToPx(1f).toFloat()
-        binding.boxV3.background = ContextCompat.getDrawable(this, R.drawable.bg_triad_slot_completed)
-
-        binding.ivV3SlotIcon.visibility = View.VISIBLE
-        binding.ivV3SlotIcon.setImageResource(R.drawable.ic_check)
-        binding.ivV3SlotIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.success))
-
-        binding.tvV3SlotText.text = item.word
-        binding.tvV3SlotText.setTextColor(primaryColor)
-        binding.tvV3SlotText.textSize = 17f
-
-        binding.tvV3SlotSubtext.text = item.ipa
-        binding.tvV3SlotSubtext.setTextColor(ContextCompat.getColor(this, R.color.on_surface_variant))
-
-        AudioSpeaker.speak(this, item.word, binding.capsule3)
-    }
-
-    private fun handleErrorCard(item: BatteryCardItem, position: Int, verb: Verb) {
-        val holder = binding.rvOptionCards.findViewHolderForAdapterPosition(position)
-                as? BatteryCardAdapter.ViewHolder
-        holder?.shakeAndHighlightError()
-
-        comboCount = 0
-        binding.chipStreak.text = getString(R.string.battery_streak_short_format, comboCount)
-
-        val errorReason = if (item.trapReason.isNotBlank()) {
-            item.trapReason
-        } else {
-            getString(R.string.battery_circuit_error_wrong_time)
-        }
-        Snackbar.make(binding.root, errorReason, Snackbar.LENGTH_SHORT).show()
-
-        lifecycleScope.launch(Dispatchers.IO) {
-            verbRepo.recordPracticeAttempt(verb.base, false, "Batería de Refuerzo")
-        }
-    }
-
-    private fun checkRoundCompletion(verb: Verb) {
-        if (isV2Filled && isV3Filled) {
-            completedTriads++
-            comboCount++
-
-            binding.chipStreak.text = getString(R.string.battery_streak_short_format, comboCount)
-
-            val chargePct = ((currentVerbIndex + 1) * 20).coerceAtMost(100)
-            binding.progressBattery.setProgressCompat(chargePct, true)
-            binding.tvChargePct.text = getString(R.string.battery_charge_pct_format, chargePct)
-
-            // Pronounce full triad
-            AudioSpeaker.speak(this, "${verb.base}, ${verb.past}, ${verb.pastParticiple}", binding.cardTargetVerb)
-
-            // Record success in DB
-            lifecycleScope.launch(Dispatchers.IO) {
-                verbRepo.recordPracticeAttempt(verb.base, true, "Batería de Refuerzo")
-            }
-
-            binding.root.postDelayed({
-                if (!isFinishing && !isDestroyed) {
-                    currentVerbIndex++
-                    if (currentVerbIndex < targetVerbs.size) {
-                        loadCurrentVerbRound()
-                    } else {
-                        showVictoryDialog()
-                    }
-                }
-            }, 1200)
-        }
-    }
-
-    private fun showMnemonicHint() {
-        if (hintsRemaining <= 0) {
-            Snackbar.make(binding.root, getString(R.string.battery_hints_no_more), Snackbar.LENGTH_SHORT).show()
-            return
-        }
-
-        val verb = getCurrentVerb() ?: return
-
-        hintsRemaining--
-        updateHintsButtonText()
-
-        val tip = verb.commonErrorTip.ifBlank {
-            getString(R.string.battery_hint_default_format, verb.base, verb.past, verb.pastParticiple)
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.battery_hint_title_format, getString(R.string.battery_hint_label), verb.base.uppercase(Locale.ROOT)))
-            .setMessage(tip)
-            .setPositiveButton(R.string.dialog_understood, null)
-            .show()
-    }
-
-    private fun updateHintsButtonText() {
-        if (hintsRemaining > 0) {
-            binding.btnMnemonicHint.text = getString(R.string.battery_hints_remaining_format, hintsRemaining)
-            binding.btnMnemonicHint.alpha = 1.0f
-        } else {
-            binding.btnMnemonicHint.text = getString(R.string.battery_hints_exhausted)
-            binding.btnMnemonicHint.alpha = 0.5f
-        }
-    }
-
-    private fun showQuitConfirmationDialog() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.battery_dialog_quit_title)
-            .setMessage(R.string.battery_dialog_quit_desc)
-            .setPositiveButton(R.string.battery_dialog_quit_btn) { _, _ ->
-                finish()
-            }
-            .setNegativeButton(R.string.battery_dialog_stay_btn, null)
-            .show()
-    }
-
-    private fun showTimeoutDialog() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.battery_timeout_title)
-            .setMessage(getString(R.string.battery_timeout_desc, completedTriads, targetVerbs.size))
-            .setCancelable(false)
-            .setPositiveButton(R.string.battery_btn_finish) { _, _ ->
-                finish()
-            }
-            .show()
-    }
-
-    private fun showVictoryDialog() {
-        timer?.cancel()
-        val minutesRemaining = (timeRemainingMs / 1000) / 60
-        val secondsRemaining = (timeRemainingMs / 1000) % 60
-        val timeFormatted = getString(R.string.battery_timer_format, minutesRemaining, secondsRemaining)
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.battery_win_title)
-            .setMessage(getString(R.string.battery_win_desc, targetVerbs.size, timeFormatted, completedTriads))
-            .setCancelable(false)
-            .setPositiveButton(R.string.battery_btn_finish) { _, _ ->
-                finish()
-            }
-            .show()
-    }
-
-    private fun showNoVerbsDialog() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.battery_no_verbs_title)
-            .setMessage(R.string.battery_no_verbs_desc)
-            .setCancelable(false)
-            .setPositiveButton(R.string.battery_btn_finish) { _, _ ->
-                finish()
-            }
-            .show()
     }
 
     private fun dpToPx(dp: Float): Int {

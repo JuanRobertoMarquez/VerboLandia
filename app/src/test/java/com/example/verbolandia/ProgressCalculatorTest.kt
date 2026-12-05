@@ -63,4 +63,29 @@ class ProgressCalculatorTest {
         val summary = calculator.calculate(attempts, emptyList(), emptyMap())
         assertEquals(2, summary.todayCompletedCount)
     }
+
+    @Test
+    fun testStreakDaysAndWeeklyActivity() {
+        // Use a Wednesday noon timestamp so Mon, Tue, Wed are in the same calendar week
+        val cal = java.util.Calendar.getInstance().apply {
+            set(2026, java.util.Calendar.NOVEMBER, 25, 12, 0, 0) // Wednesday Nov 25, 2026
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val wednesdayNoon = cal.timeInMillis
+        val msInDay = 24L * 60 * 60 * 1000
+        val clock = TestClock(wednesdayNoon)
+        val calculator = ProgressCalculator(clock)
+
+        val attempts = listOf(
+            AttemptRecord("go", true, "triad", wednesdayNoon - 1000),              // Wed (today)
+            AttemptRecord("be", true, "triad", wednesdayNoon - msInDay),           // Tue (yesterday)
+            AttemptRecord("see", false, "triad", wednesdayNoon - 2 * msInDay),     // Mon (2 days ago)
+            AttemptRecord("do", true, "triad", wednesdayNoon - 4 * msInDay)        // Sat (gap on Sun)
+        )
+
+        val summary = calculator.calculate(attempts, emptyList(), emptyMap())
+
+        assertEquals(3, summary.currentStreakDays)
+        assertEquals(listOf(true, true, true, false, false, false, false), summary.weeklyActivityDays)
+    }
 }

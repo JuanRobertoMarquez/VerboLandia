@@ -36,7 +36,9 @@ data class ProgressSummary(
     val topWeakVerbs: List<VerbStatsRecord> = emptyList(),
     val regularAccuracyPct: Int = 0,
     val invariantAccuracyPct: Int = 0,
-    val vowelChangeAccuracyPct: Int = 0
+    val vowelChangeAccuracyPct: Int = 0,
+    val currentStreakDays: Int = 0,
+    val weeklyActivityDays: List<Boolean> = List(7) { false } // Mon-Sun of current week
 )
 
 class ProgressCalculator(private val clock: Clock = DefaultClock()) {
@@ -117,6 +119,29 @@ class ProgressCalculator(private val clock: Clock = DefaultClock()) {
         val invPct = if (invariantAttempts.isNotEmpty()) ((invariantAttempts.count { it.correct }.toDouble() / invariantAttempts.size) * 100).toInt() else 0
         val vowPct = if (vowelChangeAttempts.isNotEmpty()) ((vowelChangeAttempts.count { it.correct }.toDouble() / vowelChangeAttempts.size) * 100).toInt() else 0
 
+        // Current Streak (consecutive days with >= 1 attempt up to today or yesterday)
+        val activeDayStarts = attempts.map { getStartOfDayMs(it.answeredAtMs) }.toHashSet()
+        val streakCal = Calendar.getInstance().apply { timeInMillis = startOfTodayMs }
+        var streakDays = 0
+        if (!activeDayStarts.contains(streakCal.timeInMillis)) {
+            streakCal.add(Calendar.DAY_OF_YEAR, -1)
+        }
+        while (activeDayStarts.contains(streakCal.timeInMillis)) {
+            streakDays++
+            streakCal.add(Calendar.DAY_OF_YEAR, -1)
+        }
+
+        // Weekly Activity Mon-Sun for current calendar week
+        val weekCal = Calendar.getInstance().apply { timeInMillis = startOfTodayMs }
+        val dayOfWeek = weekCal.get(Calendar.DAY_OF_WEEK)
+        val daysSinceMonday = if (dayOfWeek == Calendar.SUNDAY) 6 else dayOfWeek - Calendar.MONDAY
+        weekCal.add(Calendar.DAY_OF_YEAR, -daysSinceMonday)
+        val weeklyActivity = (0..6).map {
+            val dayStart = weekCal.timeInMillis
+            weekCal.add(Calendar.DAY_OF_YEAR, 1)
+            activeDayStarts.contains(dayStart)
+        }
+
         return ProgressSummary(
             globalRetention30DaysPct = ret30Pct,
             globalRetentionDiffPct = retDiff,
@@ -129,7 +154,9 @@ class ProgressCalculator(private val clock: Clock = DefaultClock()) {
             topWeakVerbs = weakList,
             regularAccuracyPct = regPct,
             invariantAccuracyPct = invPct,
-            vowelChangeAccuracyPct = vowPct
+            vowelChangeAccuracyPct = vowPct,
+            currentStreakDays = streakDays,
+            weeklyActivityDays = weeklyActivity
         )
     }
 

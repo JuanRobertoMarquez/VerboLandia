@@ -7,7 +7,7 @@ package com.example.verbolandia.data
 object AuthValidator {
 
     private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
-    const val MIN_PASSWORD_LENGTH = 6
+    const val MIN_PASSWORD_LENGTH = 8
 
     enum class ErrorType {
         EMPTY_NAME,
@@ -24,7 +24,7 @@ object AuthValidator {
 
     fun isValidPhone(phone: String): Boolean {
         val digits = phone.trim().filter { it.isDigit() }
-        return digits.length >= 7
+        return digits.length >= 10
     }
 
     fun validateLogin(email: String, password: String): ErrorType? {

@@ -58,4 +58,21 @@ class WordSearchGeneratorTest {
             }
         }
     }
+
+    @Test
+    fun testDefault14x14WordSearchSupports12LetterWords() {
+        val candidates = sampleCandidates() + listOf(
+            WordSearchCandidate(7, "corroborate", "CORROBORATED", "Pasado simple (V2)", "Corroborar", "", "")
+        )
+        val board = WordSearchGenerator.generate(
+            candidates = candidates,
+            targetCount = 6,
+            targetTenseTitle = "Pasado simple (V2)",
+            gridSize = WordSearchGenerator.DEFAULT_GRID_SIZE,
+            seed = 77L
+        )
+
+        assertEquals(12, board.size)
+        assertEquals(6, board.targetWords.size)
+    }
 }

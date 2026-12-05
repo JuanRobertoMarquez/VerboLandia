@@ -8,15 +8,15 @@
     android:background="@color/billiard_green_dark"
     android:fitsSystemWindows="true">
 
-    <!-- Tablero de Billar que Ocupa Toda la Pantalla -->
+    <!-- Tablero de Billar que Ocupa Toda la Pantalla (Swiss Grid Frame) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardBilliardsTable"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_margin="4dp"
+        android:layout_margin="8dp"
         app:cardBackgroundColor="@color/billiard_green_felt"
-        app:cardCornerRadius="@dimen/rounded_2xl"
-        app:cardElevation="4dp"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="2dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -39,13 +39,13 @@
             <!-- Pocket 1: Top-Left Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPocketTopLeft"
-                android:layout_width="86dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginTop="64dp"
+                android:layout_width="92dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="72dp"
                 app:cardBackgroundColor="@color/billiard_card_bg"
-                app:cardCornerRadius="@dimen/rounded_xl"
-                app:cardElevation="6dp"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="4dp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:strokeColor="@color/billiard_card_stroke"
@@ -72,13 +72,13 @@
             <!-- Pocket 2: Top-Right Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPocketTopRight"
-                android:layout_width="86dp"
-                android:layout_height="50dp"
-                android:layout_marginTop="64dp"
-                android:layout_marginEnd="8dp"
+                android:layout_width="92dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="72dp"
+                android:layout_marginEnd="12dp"
                 app:cardBackgroundColor="@color/billiard_card_bg"
-                app:cardCornerRadius="@dimen/rounded_xl"
-                app:cardElevation="6dp"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="4dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:strokeColor="@color/billiard_card_stroke"
@@ -105,13 +105,13 @@
             <!-- Pocket 5: Middle-Left Card (Unlocked at Level 6) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPocketMidLeft"
-                android:layout_width="86dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="92dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="12dp"
                 android:visibility="gone"
                 app:cardBackgroundColor="@color/billiard_card_bg"
-                app:cardCornerRadius="@dimen/rounded_xl"
-                app:cardElevation="6dp"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="4dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
@@ -140,13 +140,13 @@
             <!-- Pocket 6: Middle-Right Card (Unlocked at Level 6) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPocketMidRight"
-                android:layout_width="86dp"
-                android:layout_height="50dp"
-                android:layout_marginEnd="8dp"
+                android:layout_width="92dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="12dp"
                 android:visibility="gone"
                 app:cardBackgroundColor="@color/billiard_card_bg"
-                app:cardCornerRadius="@dimen/rounded_xl"
-                app:cardElevation="6dp"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="4dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
@@ -175,13 +175,13 @@
             <!-- Pocket 3: Bottom-Left Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPocketBottomLeft"
-                android:layout_width="86dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="12dp"
+                android:layout_width="92dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginBottom="16dp"
                 app:cardBackgroundColor="@color/billiard_card_bg"
-                app:cardCornerRadius="@dimen/rounded_xl"
-                app:cardElevation="6dp"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="4dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:strokeColor="@color/billiard_card_stroke"
@@ -208,13 +208,13 @@
             <!-- Pocket 4: Bottom-Right Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPocketBottomRight"
-                android:layout_width="86dp"
-                android:layout_height="50dp"
-                android:layout_marginEnd="8dp"
-                android:layout_marginBottom="12dp"
+                android:layout_width="92dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="16dp"
                 app:cardBackgroundColor="@color/billiard_card_bg"
-                app:cardCornerRadius="@dimen/rounded_xl"
-                app:cardElevation="6dp"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="4dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:strokeColor="@color/billiard_card_stroke"
@@ -238,15 +238,15 @@
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Centered Floating Verb Info Banner (Indicador del Verbo Objetivo) -->
+            <!-- Centered Floating Verb Info Banner (Swiss Grid) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardTargetBanner"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="64dp"
+                android:layout_marginTop="72dp"
                 app:cardBackgroundColor="@color/billiard_hud_bg"
-                app:cardCornerRadius="14dp"
-                app:cardElevation="8dp"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="6dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
@@ -258,8 +258,8 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:paddingHorizontal="14dp"
-                    android:paddingVertical="6dp">
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="8dp">
 
                     <TextView
                         android:id="@+id/tvTargetVerbBase"
@@ -275,7 +275,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textColor="@color/billiard_text_dim"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         tools:text="Significado: Congelar" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -346,16 +346,16 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- FLOATING TOP BAR (Overlay Flotante Superior) -->
+    <!-- FLOATING TOP BAR (Swiss Grid HUD) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardFloatingHeader"
         android:layout_width="0dp"
         android:layout_height="48dp"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="16dp"
         app:cardBackgroundColor="@color/billiard_card_bg"
-        app:cardCornerRadius="24dp"
-        app:cardElevation="8dp"
+        app:cardCornerRadius="8dp"
+        app:cardElevation="6dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"

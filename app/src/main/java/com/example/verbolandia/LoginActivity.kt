@@ -74,8 +74,16 @@ class LoginActivity : AppCompatActivity() {
                 startActivity(Intent(this@LoginActivity, ProfileActivity::class.java))
                 finish()
             }.onFailure { error ->
-                val messageRes = com.example.verbolandia.util.AuthErrorMapper.messageFor(error)
-                Snackbar.make(binding.root, messageRes, Snackbar.LENGTH_LONG).show()
+                val messageRes = when ((error as? AuthException)?.code) {
+                    AuthException.ErrorCode.INVALID_CREDENTIALS -> {
+                        binding.tilPassword.error = getString(R.string.auth_error_invalid_credentials)
+                        R.string.auth_error_invalid_credentials
+                    }
+                    AuthException.ErrorCode.NETWORK_ERROR -> R.string.auth_error_network
+                    else -> R.string.auth_error_generic
+                }
+                binding.tvErrorBanner.text = getString(messageRes)
+                binding.cardErrorBanner.visibility = View.VISIBLE
             }
         }
     }

@@ -132,4 +132,24 @@ class CrosswordGeneratorTest {
 
         assertTrue("Board should be solved when all cells match", board.isFullySolved())
     }
+
+    @Test
+    fun testDefault14x14GridAndCellLocking() {
+        val candidates = sampleCandidates() + listOf(
+            CrosswordClueCandidate(7, "corroborate", "CORROBORATED", "PAST_SIMPLE", "V2", "They _______ it.", "Corroborar", "", "C2"),
+            CrosswordClueCandidate(8, "undertake", "UNDERTAKEN", "PAST_PARTICIPLE", "V3", "They have _______ it.", "Emprender", "", "C1")
+        )
+        val board = CrosswordGenerator.generate(candidates, targetCount = 6, gridSize = CrosswordGenerator.DEFAULT_GRID_SIZE, seed = 99L)
+
+        assertEquals(12, board.size)
+        assertTrue(board.words.size >= 4)
+
+        val firstWord = board.words.first()
+        board.lockWordCells(firstWord)
+        for (i in 0 until firstWord.length) {
+            val r = firstWord.startRow + if (firstWord.isVertical) i else 0
+            val c = firstWord.startCol + if (firstWord.isVertical) 0 else i
+            assertTrue("Locked word cell must have isLocked=true", board.getCell(r, c)?.isLocked == true)
+        }
+    }
 }

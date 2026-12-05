@@ -3,193 +3,37 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:background="@drawable/bg_widget_main_card"
     android:orientation="vertical"
     android:padding="12dp">
 
-    <!-- TOP HEADER ROW: App Logo + Title + Date Badge + Refresh Button -->
-    <RelativeLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <LinearLayout
-            android:id="@+id/llWidgetHeaderRight"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tvWidgetDate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_widget_stat_pill"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:textColor="@color/widget_text_secondary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="MAR, 24 NOV" />
-
-            <ImageButton
-                android:id="@+id/btnWidgetRefresh"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_widget_stat_pill"
-                android:contentDescription="@string/widget_refresh_desc"
-                android:padding="5dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_shuffle" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/llWidgetBrand"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentStart="true"
-            android:layout_toStartOf="@id/llWidgetHeaderRight"
-            android:layout_centerVertical="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:id="@+id/ivWidgetIcon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:contentDescription="@null"
-                android:src="@mipmap/ic_launcher_round" />
-
-            <TextView
-                android:id="@+id/tvWidgetHeader"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="@string/widget_header"
-                android:textColor="@color/widget_accent"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-    </RelativeLayout>
-
-    <!-- MIDDLE SECTION 1: STATS & PROGRESS BAR -->
-    <LinearLayout
-        android:id="@+id/llWidgetStatsRow"
+    <!-- SWISS GRID ROW 1: FULL-WIDTH HEADER BADGE -->
+    <TextView
+        android:id="@+id/tvWidgetVodBadge"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_widget_stat_pill"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:background="@drawable/bg_widget_swiss_cell"
+        android:ellipsize="end"
+        android:maxLines="1"
         android:paddingHorizontal="10dp"
-        android:paddingVertical="6dp">
+        android:paddingVertical="5dp"
+        android:textColor="@color/widget_accent"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        tools:text="VERBO DE HOY · B2 REGULAR" />
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_target" />
-
-            <TextView
-                android:id="@+id/tvWidgetStatGoal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="Hoy: 8/10" />
-        </LinearLayout>
-
-        <ProgressBar
-            android:id="@+id/pbWidgetGoalProgress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="50dp"
-            android:layout_height="6dp"
-            android:layout_marginHorizontal="6dp"
-            android:max="100"
-            android:progress="80"
-            android:progressDrawable="@drawable/progress_widget_horizontal" />
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_fire" />
-
-            <TextView
-                android:id="@+id/tvWidgetStatRetention"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:textColor="@color/accent_gold"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="Retención: 85%" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- MIDDLE SECTION 2: VERB OF THE DAY CARD -->
+    <!-- SWISS GRID ROW 2 & 3: HERO VERB + 3-COLUMN CONJUGATION GRID -->
     <LinearLayout
         android:id="@+id/cardWidgetVerb"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:layout_weight="1"
-        android:background="@drawable/bg_widget_verb_box"
-        android:orientation="vertical"
-        android:padding="10dp">
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tvWidgetVerbTag"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/verbo_del_dia_label"
-                android:textColor="@color/widget_accent"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvWidgetVerbLevel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_widget_stat_pill"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="2dp"
-                android:textColor="@color/widget_accent"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="B2 · IRREGULAR" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -198,104 +42,181 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/widget_text_primary"
-                android:textSize="16sp"
+                android:textSize="24sp"
                 android:textStyle="bold"
-                tools:text="FREEZE" />
+                tools:text="MAINTAIN" />
 
             <TextView
-                android:id="@+id/tvWidgetMeaning"
-                android:layout_width="wrap_content"
+                android:id="@+id/tvWidgetVerbIpa"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
                 android:ellipsize="end"
-                android:singleLine="true"
-                android:textColor="@color/widget_text_secondary"
-                android:textSize="12sp"
-                tools:text="• Congelar, helar" />
+                android:maxLines="1"
+                android:textColor="@color/widget_accent"
+                android:textSize="14sp"
+                tools:text="/meɪnˈteɪn/" />
         </LinearLayout>
 
-        <!-- Conjugation Pills Row -->
+        <TextView
+            android:id="@+id/tvWidgetMeaning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="14sp"
+            tools:text="mantener, conservar" />
+
+        <!-- 3-COLUMN SWISS GRID -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvWidgetV1"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/bg_widget_stat_pill"
+                android:background="@drawable/bg_widget_swiss_cell"
                 android:gravity="center"
-                android:paddingVertical="3dp"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="V1: freeze" />
+                android:orientation="vertical"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="8dp">
 
-            <TextView
-                android:id="@+id/tvWidgetV2"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_widget_stat_pill"
-                android:gravity="center"
-                android:paddingVertical="3dp"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="V2: froze" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_v1_label"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="12sp" />
 
-            <TextView
-                android:id="@+id/tvWidgetV3"
+                <TextView
+                    android:id="@+id/tvWidgetV1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_accent"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    tools:text="maintain" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_widget_stat_pill"
+                android:background="@drawable/bg_widget_swiss_cell"
                 android:gravity="center"
-                android:paddingVertical="3dp"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="V3: frozen" />
+                android:orientation="vertical"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_v2_label"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvWidgetV2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    tools:text="maintained" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_widget_swiss_cell"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_v3_label"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvWidgetV3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    tools:text="maintained" />
+            </LinearLayout>
         </LinearLayout>
+
+        <!-- SWISS GRID ROW 4: EXAMPLE / TIP CELL -->
+        <TextView
+            android:id="@+id/tvWidgetExample"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_widget_swiss_cell"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="6dp"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="13sp"
+            tools:text="&quot;La '-ed' suena como /d/.&quot;" />
     </LinearLayout>
 
-    <!-- FOOTER ACTION BAR: Quick Practice Button -->
+    <!-- SWISS GRID ROW 5: FULL-WIDTH CTA -->
     <LinearLayout
         android:id="@+id/btnWidgetPractice"
         android:layout_width="match_parent"
-        android:layout_height="32dp"
-        android:layout_marginTop="8dp"
+        android:layout_height="38dp"
+        android:layout_marginTop="6dp"
         android:background="@drawable/bg_widget_btn_practice"
         android:gravity="center"
         android:orientation="horizontal">
-
-        <ImageView
-            android:layout_width="14dp"
-            android:layout_height="14dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_sports_billiards" />
 
         <TextView
             android:id="@+id/tvWidgetActionText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
             android:text="@string/widget_action_practice"
             android:textColor="@color/widget_accent_text"
-            android:textSize="11sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <ImageView
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:layout_marginStart="4dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="6dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_chevron_right" />
+            android:src="@drawable/ic_flash" />
     </LinearLayout>
 
 </LinearLayout>

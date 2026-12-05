@@ -2,6 +2,8 @@ package com.example.verbolandia.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import com.example.verbolandia.model.UserProfile
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseNetworkException
@@ -28,10 +30,11 @@ import org.json.JSONObject
  */
 class FirebaseAuthRepository(context: Context) : AuthRepository {
 
+    private val appContext: Context = context.applicationContext
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
     private val cache: SharedPreferences =
-        context.applicationContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+        appContext.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
 
     override fun currentUser(): UserProfile? {
         val firebaseUser = auth.currentUser ?: return null
@@ -39,6 +42,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
     }
 
     override suspend fun login(email: String, password: String): Result<UserProfile> = guard {
+        requireInternetConnection()
         val result = auth.signInWithEmailAndPassword(email.trim(), password).await()
         val user = result.user ?: error("Firebase no devolvió usuario")
         // Si Firestore falla justo al entrar, se permite el acceso con los datos locales
@@ -54,6 +58,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         email: String,
         password: String
     ): Result<UserProfile> = guard {
+        requireInternetConnection()
         val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
         val user = result.user ?: error("Firebase no devolvió usuario")
 
@@ -85,6 +90,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
     }
 
     override suspend fun syncProgress(masteredCount: Int, totalPracticed: Int): Result<UserProfile> = guard {
+        requireInternetConnection()
         val user = auth.currentUser ?: throw AuthException(AuthException.ErrorCode.NOT_AUTHENTICATED, "No active session")
         val now = System.currentTimeMillis()
 
@@ -107,6 +113,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
     }
 
     override suspend fun refreshProfile(): Result<UserProfile> = guard {
+        requireInternetConnection()
         val user = auth.currentUser ?: throw AuthException(AuthException.ErrorCode.NOT_AUTHENTICATED, "No active session")
         fetchProfile(user)
     }
@@ -189,6 +196,16 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
     private fun cacheKey(uid: String) = "$CACHE_PROFILE_PREFIX$uid"
 
     // ---------- Errores y tiempos de espera ----------
+
+    private fun requireInternetConnection() {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val network = cm?.activeNetwork
+        val capabilities = network?.let { cm.getNetworkCapabilities(it) }
+        val isConnected = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        if (!isConnected) {
+            throw AuthException(AuthException.ErrorCode.NETWORK_ERROR, "No internet connection")
+        }
+    }
 
     private suspend fun <T> guard(block: suspend () -> T): Result<T> = try {
         Result.success(block())

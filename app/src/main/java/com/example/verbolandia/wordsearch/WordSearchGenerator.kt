@@ -4,21 +4,24 @@ import kotlin.random.Random
 
 object WordSearchGenerator {
 
-    const val DEFAULT_GRID_SIZE = 8
+    const val DEFAULT_GRID_SIZE = 12
     private const val MAX_RETRIES = 60
     private const val FILLER_LETTERS = "EEEEAAAIIIOOOUUUNNNRRRTTTSSSDDLLLCCCMMMWWWFFGGYYPPBBVK"
 
     fun generate(
         candidates: List<WordSearchCandidate>,
-        targetCount: Int = 4,
+        targetCount: Int = 6,
         targetTenseTitle: String,
         gridSize: Int = DEFAULT_GRID_SIZE,
         seed: Long? = null
     ): WordSearchBoard {
         val rng = if (seed != null) Random(seed) else Random.Default
-        val validCandidates = candidates.filter {
-            it.targetWord.length in 3..6 && it.targetWord.all { ch -> ch in 'A'..'Z' }
-        }
+        val maxLen = minOf(12, gridSize)
+        val validCandidates = candidates
+            .distinctBy { it.targetWord.uppercase() }
+            .filter {
+                it.targetWord.length in 3..maxLen && it.targetWord.all { ch -> ch in 'A'..'Z' }
+            }
 
         val pool = if (validCandidates.size >= targetCount) {
             validCandidates
