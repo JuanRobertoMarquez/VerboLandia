@@ -74,13 +74,7 @@ class LoginActivity : AppCompatActivity() {
                 startActivity(Intent(this@LoginActivity, ProfileActivity::class.java))
                 finish()
             }.onFailure { error ->
-                val messageRes = if (error is AuthException &&
-                    error.code == AuthException.ErrorCode.INVALID_CREDENTIALS
-                ) {
-                    R.string.auth_error_invalid_credentials
-                } else {
-                    R.string.auth_error_generic
-                }
+                val messageRes = com.example.verbolandia.util.AuthErrorMapper.messageFor(error)
                 Snackbar.make(binding.root, messageRes, Snackbar.LENGTH_LONG).show()
             }
         }

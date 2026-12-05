@@ -195,7 +195,11 @@ object AuthProvider {
 
     fun getRepository(context: Context): AuthRepository {
         return instance ?: synchronized(this) {
-            instance ?: LocalAuthRepository(context).also { instance = it }
+            instance ?: try {
+                FirebaseAuthRepository(context).also { instance = it }
+            } catch (_: Throwable) {
+                LocalAuthRepository(context).also { instance = it }
+            }
         }
     }
 }
