@@ -20,7 +20,7 @@ rules_version = '2';
 //
 // ===============================================================
 
-service cloud.firestore {
+service clgitoud.firestore {
   match /databases/{database}/documents {
 
     // ===============================================================

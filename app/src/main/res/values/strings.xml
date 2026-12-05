@@ -133,7 +133,7 @@
     <string name="practice_subtitle">Afianza patrones verbales con ejercicios dinámicos sin presiones infantiles ni temporizadores punitivos.</string>
     <string name="goal_card_title">Meta de hoy</string>
     <string name="goal_card_status">15 de 20 verbos consolidados</string>
-    <string name="goal_status_format">%1$d De %2$d ejercicios completados</string>
+    <string name="goal_status_format">%1$d de %2$d ejercicios completados</string>
     <string name="goal_card_pct" formatted="false">75% completado</string>
     <string name="goal_pct_format">%1$d%%</string>
     <string name="goal_card_remaining">¡A solo 5 verbos!</string>
@@ -283,7 +283,7 @@
     <string name="wordsearch_pill_verb_format">%1$s - %2$s · %3$s%4$s</string>
     <string name="wordsearch_pill_default_explanation">Forma irregular consolidada en el catálogo general de VerboLandia.</string>
     <string name="wordsearch_btn_sound_hint">Pista sonora</string>
-    <string name="wordsearch_btn_phonetic_hint">Lupa fonética</string>
+    <string name="wordsearch_btn_phonetic_hint">Lupa IPA</string>
     <string name="wordsearch_btn_restart">Reiniciar</string>
     <string name="wordsearch_victory_title">¡Sopa de tiempos completada!</string>
     <string name="wordsearch_victory_desc">Has encontrado todas las formas verbales objetivo.</string>
@@ -306,7 +306,7 @@
     <string name="memory_pairs_counter_format">%1$d / %2$d</string>
     <string name="memory_streak_format">x%1$d</string>
     <string name="memory_card_v1_label">V1 base</string>
-    <string name="memory_btn_audio_hint">Pista auditiva</string>
+    <string name="memory_btn_audio_hint">Pista audio</string>
     <string name="memory_btn_shuffle">Reordenar</string>
     <string name="memory_btn_restart">Reiniciar</string>
     <string name="memory_match_success_format">¡Excelente! %1$s</string>
@@ -350,7 +350,7 @@
     <string name="cognitive_perf_label">Rendimiento cognitivo</string>
     <string name="sync_today_label">• Sincronizado hoy</string>
     <string name="domain_metrics_title">Progreso</string>
-    <string name="domain_metrics_subtitle">Análisis detallado de progrso.</string>
+    <string name="domain_metrics_subtitle">Análisis detallado de progreso.</string>
 
     <string name="metric_1_label">Retención global</string>
     <string name="metric_1_val">84%</string>
@@ -372,7 +372,7 @@
     <string name="metric_4_val">12 min</string>
     <string name="metric_4_badge">Meta: 15m</string>
     <string name="daily_practice_format">%1$d / %2$d Ej.</string>
-    <string name="daily_practice_goal_badge_format">%1$d%% De meta</string>
+    <string name="daily_practice_goal_badge_format">%1$d%% de meta</string>
 
     <string name="chart_title">Evolución de precisión</string>
     <string name="chart_subtitle">Últimos 7 días de práctica activa</string>
@@ -711,7 +711,7 @@
     <string name="battery_combo_format">X%1$d combo</string>
     <string name="battery_exp_format">+%1$d EXP</string>
     <string name="battery_timer_format">%1$02d:%2$02d</string>
-    <string name="battery_round_progress_format">%1$d De %2$d</string>
+    <string name="battery_round_progress_format">%1$d de %2$d</string>
     <string name="battery_target_goal_format">Meta: 2 ranuras (V2 &amp; V3)</string>
     <string name="battery_containers_title">Contenedores</string>
     <string name="battery_receptors_title">Contenedores</string>
@@ -858,6 +858,4 @@
     <string name="profile_delete_password_hint">Contraseña actual</string>
     <string name="profile_delete_dialog_confirm">Eliminar cuenta</string>
     <string name="profile_delete_success">Tu cuenta fue eliminada correctamente</string>
-    <string name="splash_tagline">Domina los verbos en inglés</string>
-    <string name="cd_splash_logo">Logotipo de VerboLandia</string>
 </resources>

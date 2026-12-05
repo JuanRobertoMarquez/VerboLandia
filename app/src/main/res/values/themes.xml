@@ -54,11 +54,6 @@
         <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Small</item>
     </style>
 
-    <style name="Theme.Verbolandia.Splash" parent="Theme.Verbolandia">
-        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/background</item>
-        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/ic_splash_v</item>
-    </style>
-
     <!-- Aliases for compatibility -->
     <style name="Theme.VerboLandia" parent="Theme.Verbolandia" />
     <style name="Base.Theme.VerboLandia" parent="Theme.Verbolandia" />
